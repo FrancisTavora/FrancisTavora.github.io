@@ -74,7 +74,8 @@ window.PROJECTS = [
     ],
     stack: ["JavaScript", "WebExtensions", "Firefox", "Chromium"],
     source: "https://github.com/FrancisTavora/nightfall",
-    images: [["assets/nightfall.jpg", "settings popup"]],
+    cover: "assets/covers/nightfall.webp",
+    images: [["assets/nightfall.jpg", "settings popup"], ["assets/shots/nightfall-before-after.jpg", "test page: without and with Nightfall"]],
     icon: [
       "............",
       "....2222....",
@@ -116,7 +117,8 @@ window.PROJECTS = [
     stack: ["HTML", "CSS", "JavaScript", "IndexedDB", "GitHub Pages"],
     source: "https://github.com/FrancisTavora/TypeShi",
     live: "https://francistavora.github.io/TypeShi/",
-    images: [["assets/typeshi.jpg", "library"]],
+    cover: "assets/covers/typeshi.webp",
+    images: [["assets/shots/typeshi-chapter.jpg", "typing through a chapter"], ["assets/shots/typeshi-stats.jpg", "stats after each page"], ["assets/typeshi.jpg", "library"]],
     icon: [
       "............",
       "............",
@@ -158,7 +160,8 @@ window.PROJECTS = [
     stack: ["HTML", "CSS", "JavaScript", "FormSubmit", "GitHub Pages"],
     source: "https://github.com/FrancisTavora/Pizzarazzi",
     live: "https://francistavora.github.io/Pizzarazzi/",
-    images: [["assets/pizzarazzi.jpg", "home"], ["assets/pizzarazzi-menu.jpg", "menu"]],
+    cover: "assets/covers/pizzarazzi.webp",
+    images: [["assets/pizzarazzi.jpg", "home"], ["assets/pizzarazzi-menu.jpg", "menu"], ["assets/shots/pizzarazzi-cart.jpg", "cart drawer"], ["assets/shots/pizzarazzi-checkout.jpg", "checkout"]],
     icon: [
       "............",
       ".....22.....",
@@ -198,6 +201,7 @@ window.PROJECTS = [
       "Notifies once when a limit runs low",
     ],
     stack: ["QML", "Plasma 6", "Kirigami", "Python"],
+    cover: "assets/covers/claude-usage.webp",
     images: [["assets/claude-usage.jpg", "on the panel"]],
     icon: [
       "............",
@@ -239,6 +243,8 @@ window.PROJECTS = [
     ],
     stack: ["Python", "evdev", "ddcutil", "systemd", "KDE"],
     source: "https://github.com/FrancisTavora/trackpad-edges",
+    cover: "assets/covers/trackpad-edges.webp",
+    images: [["assets/shots/trackpad-edges.jpg", "what each edge does"]],
     icon: [
       "............",
       ".1111111111.",
@@ -280,7 +286,8 @@ window.PROJECTS = [
     ],
     stack: ["Flutter", "Dart"],
     note: "Prototype with sample data. Not an official or working emergency service.",
-    images: [["assets/disasterprep.jpg", "prototype screens"]],
+    cover: "assets/covers/disasterprep.webp",
+    images: [["assets/shots/disasterprep-map.jpg", "map, route and hotlines"], ["assets/shots/disasterprep-screens.jpg", "language, list and settings"], ["assets/disasterprep.jpg", "prototype screens"]],
     icon: [
       "............",
       "....2222....",
@@ -325,6 +332,7 @@ window.PROJECTS = [
     stack: ["Laptops", "Desktops", "Tablets", "Phones"],
     note: "No board-level or soldering work. Message me with your model and the problem for a quote.",
     contact: true,
+    cover: "assets/covers/repairs.webp",
     images: [
       ["assets/repairs/r36s.jpg", "R36S handheld, opened up"],
       ["assets/repairs/tablet.jpg", "tablet screen swap, working again"],

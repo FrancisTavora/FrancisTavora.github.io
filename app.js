@@ -4,6 +4,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const P = window.PROJECTS, ME = window.PROFILE;
 const root = document.documentElement;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// phones / touch screens: skip the expensive blur and hover tilt so it stays smooth
+const LITE = matchMedia("(max-width: 820px), (pointer: coarse)").matches;
+if (LITE) document.documentElement.classList.add("lite");
 const SHELVES = [["all", "all"], ["web", "web"], ["linux", "linux"], ["mobile", "mobile"], ["service", "repairs"]];
 const PLAT = { web: "web", linux: "linux", mobile: "mobile", service: "service" };
 
@@ -99,14 +102,14 @@ P.forEach(p => {
   el.innerHTML = `<div class="box">
     <div class="f front">
       <div class="grip"></div>
-      <div class="label"><canvas></canvas><div class="lt"><span>${p.title}</span><em>${p.year.slice(-4)}</em></div></div>
+      <div class="label">${p.cover ? `<img src="${p.cover}" alt="" decoding="async" draggable="false">` : "<canvas></canvas>"}<div class="lt"><span>${p.title}</span><em>${p.year.slice(-4)}</em></div></div>
       ${p.private ? '<span class="lock">PRIVATE</span>' : ""}
       <div class="emboss">${p.label || p.platform}</div>
     </div>
     <div class="f back" data-id="${p.id}.cart — do not remove while on"></div>
     <div class="f left"></div><div class="f right"></div>
     <div class="f top"></div><div class="f bottom"></div></div>`;
-  drawArt(el.querySelector("canvas"), p);
+  const lc = el.querySelector(".label canvas"); if (lc) drawArt(lc, p);
   el.onclick = () => { const i = list.indexOf(p); if (i === idx) open(p); else select(i); };
   ring.append(el); carts.set(p, el);
 });
@@ -136,7 +139,7 @@ function layout() {
     el.classList.toggle("far", a > 3);
     el.classList.toggle("sel", o === 0);
     el.style.zIndex = 10 - a;
-    el.style.setProperty("--blur", `${[0, .4, 1.2, 2][Math.min(a, 3)]}px`);
+    el.style.setProperty("--blur", LITE ? "0px" : `${[0, .4, 1.2, 2][Math.min(a, 3)]}px`);
     el.style.setProperty("--dim", `${[1, .9, .78, .65][Math.min(a, 3)]}`);
     el.style.transform = o === null ? "translate3d(0,0,-900px)" : baseTransform(o);
   });
@@ -159,8 +162,14 @@ function select(i) {
   idx = (i + list.length) % list.length; blip(520 + idx * 40, .04); layout();
 }
 // selected cart floats and follows the pointer (on the inner box, so carousel moves stay smooth)
-let t0 = performance.now(), lastBox = null;
-(function loop(t) {
+let t0 = performance.now(), lastBox = null, running = false, stageSeen = true;
+// only animate while the carts are actually on screen (saves battery on phones)
+const active = () => view === "library" && stageSeen && !document.hidden;
+function kick() { if (!running && active()) { running = true; requestAnimationFrame(loop); } }
+new IntersectionObserver(es => { stageSeen = es[0].isIntersecting; kick(); }, { threshold: .15 }).observe($("#stage"));
+document.addEventListener("visibilitychange", kick);
+function loop(t) {
+  if (!active()) { running = false; return; }
   tilt.x += (tiltT.x - tilt.x) * .08; tilt.y += (tiltT.y - tilt.y) * .08;
   const p = list[idx], el = p && carts.get(p), box = el && el.firstElementChild;
   if (lastBox && lastBox !== box) lastBox.style.transform = "";
@@ -170,7 +179,8 @@ let t0 = performance.now(), lastBox = null;
     lastBox = box;
   }
   requestAnimationFrame(loop);
-})(t0);
+}
+kick();
 addEventListener("pointermove", e => { tiltT.x = e.clientX / innerWidth - .5; tiltT.y = e.clientY / innerHeight - .5; });
 
 document.querySelectorAll("[data-move]").forEach(b => b.onclick = () => select(idx + +b.dataset.move));
@@ -264,6 +274,7 @@ function show(v) {
   const L = $("#library");
   view = v === "screen" ? "screen" : "library";
   document.body.classList.toggle("on-screen", view === "screen");
+  setTimeout(kick);
   screen.hidden = view !== "screen"; $("#library").hidden = view === "screen";
   if (view === "screen") { screen.scrollTop = 0; }
   else L.scrollTop = $("#games").offsetTop; // coming back from a project lands on the games
@@ -279,7 +290,7 @@ $("#back").onclick = back;
 
 function renderProject(p) {
   const i = P.indexOf(p);
-  theme(p.theme);
+  theme(p.theme); document.body.classList.remove("hi-page");
   if (!list.includes(p)) { shelf = "all"; list = P.slice(); tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === "all")); }
   idx = list.indexOf(p);
   const imgs = p.images || [];
@@ -395,6 +406,7 @@ async function openApp(kind) {
   await rift("#efe6d2", () => {
     document.body.classList.remove("leaving");
     root.style.setProperty("--accent", "#e8c46a"); theme(BASE);
+    document.body.classList.toggle("hi-page", kind === "mail");
     const links = (ME.facebook ? [["facebook", ME.facebook], ...ME.links] : ME.links).map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("");
     if (kind === "profile") {
       body.innerHTML = `
@@ -416,13 +428,28 @@ async function openApp(kind) {
         <div class="actions">${links}</div>
       </div>`;
       staticBurst(320); pixelReveal(body.querySelector("canvas"), ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
-    } else body.innerHTML = `
-      <div class="detail" style="grid-column:1/-1;max-width:680px">
-        <p class="meta" style="justify-content:flex-start"><span>mail</span></p>
-        <h2><span>Say hi.</span></h2>
-        <p class="about">${ME.mail}</p>
-        <div class="actions">${links}</div>
+    } else {
+      const fb = ME.facebook, gh = (ME.links.find(([k]) => k === "github") || [])[1];
+      const card = (href, ico, title, text, cta, ext = true) => href ? `<a class="hi-card" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}>
+        <span class="hi-ico">${ico}</span><span class="hi-body"><b>${title}</b><span>${text}</span></span><span class="hi-go">${cta} ${ext ? "↗" : "▸"}</span></a>` : "";
+      body.innerHTML = `
+      <div class="hi" style="grid-column:1/-1">
+        <p class="meta" style="justify-content:flex-start"><span>contact</span><span>pick what you need</span></p>
+        <h2 class="hi-h"><span>Say hi.</span></h2>
+        <p class="hi-sub">${ME.mail}</p>
+        <div class="hi-grid">
+          ${card(fb, "✉", "Message me", "The fastest way to reach me. Facebook Messenger, any time.", "open messenger")}
+          ${card(fb, "🔧", "Get a device fixed", "Send your laptop, PC, tablet or phone model and what is wrong. I'll check the part and quote you.", "send your model")}
+          ${card(fb, "★", "Work with me", "Internships, a website for your business, or a hackathon team. Tell me what you're building.", "tell me about it")}
+          ${card(gh, "⌥", "See my code", "Everything public is on GitHub: Nightfall, TypeShi, trackpad-edges and more.", "open github")}
+        </div>
+        <div class="hi-more">
+          <a class="act" href="#/p/repairs"><b>▸</b> see past repairs</a>
+          <button class="act" id="hiBack"><b>◂</b> back to projects</button>
+        </div>
       </div>`;
+      body.querySelector("#hiBack").onclick = back;
+    }
     show("screen");
   });
   history.replaceState(null, "", `#/${kind}`);
