@@ -4,8 +4,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const P = window.PROJECTS, ME = window.PROFILE;
 const root = document.documentElement;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const SHELVES = [["all", "all"], ["web", "web"], ["linux", "linux"], ["mobile", "mobile"], ["game", "games"]];
-const PLAT = { web: "web", linux: "linux", mobile: "mobile", game: "game" };
+const SHELVES = [["all", "all"], ["web", "web"], ["linux", "linux"], ["mobile", "mobile"], ["service", "repairs"]];
+const PLAT = { web: "web", linux: "linux", mobile: "mobile", service: "service" };
 
 let shelf = "all", list = P.slice(), idx = 0, busy = false, view = "library";
 
@@ -93,7 +93,7 @@ P.forEach(p => {
   el.innerHTML = `
     <div class="f front">
       <div class="grip"></div>
-      <div class="label"><canvas></canvas><div class="lt">${p.title}<em>${p.year}</em></div></div>
+      <div class="label"><canvas></canvas><div class="lt"><span>${p.title}</span><em>${p.year.slice(-4)}</em></div></div>
       ${p.private ? '<span class="lock">PRIVATE</span>' : ""}
       <div class="emboss">FT·${p.platform.toUpperCase()}</div>
     </div>
@@ -108,8 +108,8 @@ P.forEach(p => {
 let tilt = { x: 0, y: 0 }, tiltT = { x: 0, y: 0 };
 function baseTransform(o) {
   const a = Math.abs(o), s = Math.sign(o);
-  const x = s * (a <= 1 ? a * 270 : 270 + (a - 1) * 140);
-  return `translate3d(${x}px,0,${-a * 170 + (a ? 0 : 70)}px) rotateY(${-s * Math.min(a, 2) * 34}deg)`;
+  const x = s * (a <= 1 ? a * 330 : 330 + (a - 1) * 160);
+  return `translate3d(${x}px,0,${-a * 190}px) rotateY(${-s * Math.min(a, 2) * 32}deg)`;
 }
 function layout() {
   P.forEach(p => {
@@ -172,36 +172,33 @@ addEventListener("pointerup", e => {
 /* ---------------- pixel rift transition ---------------- */
 const rc = $("#rift"), rx = rc.getContext("2d");
 function rift(color, onMid) {
+  // one hue only: blocks grow in along a diagonal sweep, then shrink away the same way
   return new Promise(res => {
     if (reduce) { onMid(); return res(); }
-    const C = innerWidth < 700 ? 16 : 22;
+    const C = innerWidth < 700 ? 22 : 30;
     const cols = Math.ceil(innerWidth / C), rows = Math.ceil(innerHeight / C);
     rc.width = cols * C; rc.height = rows * C;
-    const pal = ["#0d0c12", color, "#efe6d2", "#1a1720", color];
+    const base = hex(color), ink = hex("#0d0c12");
+    const shades = [.0, .1, .2].map(t => `rgb(${mix(base, ink, t).join(",")})`);
     const cells = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
-      cells.push({ c, r, k: Math.random() * .7 + (1 - Math.abs(c / cols - .5) * 2) * .3, col: pal[Math.random() * pal.length | 0] });
-    cells.sort((a, b) => b.k - a.k);
-    const bands = Array.from({ length: rows }, () => (Math.random() - .5));
-    const T = 950, start = performance.now(); let mid = false;
+      cells.push({ x: c * C, y: r * C, k: ((c / cols) * .6 + (r / rows) * .4) * .75 + Math.random() * .25,
+        col: shades[(BAYER[(r % 4) * 4 + (c % 4)] / 16 * 3) | 0] });
+    const ease = v => v < .5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2;
+    const T = 820, start = performance.now(); let mid = false;
     (function f(now) {
       const t = Math.min(1, (now - start) / T);
-      const fill = t < .45 ? t / .45 : t < .55 ? 1 : 1 - (t - .55) / .45;
-      if (!mid && t >= .5) { mid = true; onMid(); }
+      const out = t >= .5, tt = out ? (t - .5) * 2 : t * 2;
+      if (out && !mid) { mid = true; onMid(); }
       rx.clearRect(0, 0, rc.width, rc.height);
-      const n = Math.floor(cells.length * Math.min(1, fill));
-      const tear = Math.sin(t * Math.PI) * C * 3;
-      for (let pass = 0; pass < 3; pass++) {
-        rx.globalCompositeOperation = pass ? "screen" : "source-over";
-        rx.globalAlpha = pass ? .55 : 1;
-        for (let i = 0; i < n; i++) {
-          const q = cells[i], off = bands[q.r] * tear + (pass === 1 ? -6 : pass === 2 ? 6 : 0);
-          rx.fillStyle = pass === 1 ? "#ff2a55" : pass === 2 ? "#28e0ff" : q.col;
-          rx.fillRect(q.c * C + off, q.r * C, C, C);
-        }
-        if (fill < .02) break;
+      for (const q of cells) {
+        let p = Math.min(1, Math.max(0, (tt - q.k * .55) / .45));
+        p = ease(out ? 1 - p : p);
+        if (p <= 0) continue;
+        const s = C * p;
+        rx.fillStyle = q.col;
+        rx.fillRect(q.x + (C - s) / 2, q.y + (C - s) / 2, s + .5, s + .5);
       }
-      rx.globalCompositeOperation = "source-over"; rx.globalAlpha = 1;
       if (t < 1) requestAnimationFrame(f); else { rx.clearRect(0, 0, rc.width, rc.height); res(); }
     })(start);
   });
@@ -246,21 +243,23 @@ function renderProject(p) {
   const i = P.indexOf(p);
   if (!list.includes(p)) { shelf = "all"; list = P.slice(); tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === "all")); }
   idx = list.indexOf(p);
+  const imgs = p.images || [];
   const btn = (href, k, label) => href ? `<a class="act" href="${href}" target="_blank" rel="noopener"><b>${k}</b> ${label}</a>` : "";
   body.innerHTML = `
     <div>
       <div class="crt"><div class="crt-in"><canvas></canvas></div></div>
-      <div class="crt-cap"><span><i></i>${p.id}.cart</span><span>${p.image ? "screen capture" : p.private ? "private build" : "no capture yet"}</span></div>
+      <div class="crt-cap"><span><i></i>${p.id}.cart</span><span class="capt">${imgs.length ? imgs[0][1] : "no capture yet"}</span></div>
+      ${imgs.length > 1 ? `<div class="thumbs">${imgs.map(([src, cap], n) => `<button class="thumb${n ? "" : " on"}" data-n="${n}" title="${cap}"><img src="${src}" alt="${cap}" loading="lazy"></button>`).join("")}</div>` : ""}
     </div>
     <div class="detail">
-      <p class="meta" style="justify-content:flex-start"><span>${p.platform}</span><span>${p.year}</span>${p.wip ? "<span>in progress</span>" : ""}</p>
+      <p class="meta" style="justify-content:flex-start"><span>${p.label || p.platform}</span><span>${p.year}</span>${p.badge ? `<span>${p.badge}</span>` : ""}</p>
       <h2>${p.title}</h2>
       <p class="tl">${p.tagline}</p>
       <p class="about">${p.about}</p>
-      <h3>features</h3><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
-      <h3>built with</h3><div class="chips">${p.stack.map(s => `<span class="chip">${s}</span>`).join("")}</div>
-      <div class="actions">${btn(p.live, "Y", "play live")}${btn(p.source, "B", "source")}</div>
-      ${p.private ? `<p class="note">Source is private for now.</p>` : ""}
+      <h3>${p.featuresLabel || "features"}</h3><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
+      <h3>${p.stackLabel || "built with"}</h3><div class="chips">${p.stack.map(s => `<span class="chip">${s}</span>`).join("")}</div>
+      <div class="actions">${btn(p.live, "Y", p.liveLabel || "open live")}${btn(p.source, "B", "source")}</div>
+      ${p.note ? `<p class="note">${p.note}</p>` : ""}
     </div>
     <nav class="navp">
       <button data-go="${(i - 1 + P.length) % P.length}">◂ ${P[(i - 1 + P.length) % P.length].title}</button>
@@ -268,7 +267,13 @@ function renderProject(p) {
     </nav>`;
   body.querySelectorAll("[data-go]").forEach(b => b.onclick = () => swapTo(P[+b.dataset.go]));
   const cv = body.querySelector(".crt-in canvas");
-  if (p.image) pixelReveal(cv, p.image, p); else drawArt(cv, p, 96, 60, 3);
+  if (imgs.length) pixelReveal(cv, imgs[0][0], p); else drawArt(cv, p, 96, 60, 3);
+  body.querySelectorAll(".thumb").forEach(b => b.onclick = () => {
+    body.querySelectorAll(".thumb").forEach(t => t.classList.toggle("on", t === b));
+    const [src, cap] = imgs[+b.dataset.n];
+    body.querySelector(".capt").textContent = cap; blip(800, .03);
+    pixelReveal(cv, src, p, true);
+  });
 }
 async function swapTo(p) {
   if (busy) return; busy = true; blip(600, .05);
@@ -276,12 +281,12 @@ async function swapTo(p) {
   history.replaceState(null, "", `#/p/${p.id}`); busy = false;
 }
 // image loads blocky, then sharpens
-function pixelReveal(cv, src, p) {
-  drawArt(cv, p, 96, 60, 3);
+function pixelReveal(cv, src, p, keep) {
+  if (!keep) drawArt(cv, p, 96, 60, 3);
   const img = new Image(); img.src = src;
   img.onload = () => {
-    const steps = reduce ? [0] : [6, 12, 24, 48, 96, 0]; let s = 0;
-    const W = 960, H = 600; cv.width = W; cv.height = H;
+    const steps = reduce ? [0] : [8, 16, 32, 64, 128, 0]; let s = 0;
+    const sq = !!cv.closest(".portrait"), W = sq ? 720 : 960, H = sq ? 720 : 600; cv.width = W; cv.height = H;
     const x = cv.getContext("2d"), tmp = document.createElement("canvas"), tx = tmp.getContext("2d");
     const sc = Math.max(W / img.width, H / img.height), dw = img.width * sc, dh = img.height * sc;
     (function step() {
@@ -292,7 +297,7 @@ function pixelReveal(cv, src, p) {
         tx.drawImage(img, (tmp.width - dw * n / W) / 2, (tmp.height - dh * n / W) / 2, dw * n / W, dh * n / W);
         x.drawImage(tmp, 0, 0, W, H);
       } else x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      if (s < steps.length) setTimeout(step, 85);
+      if (s < steps.length) setTimeout(step, 70);
     })();
   };
 }
@@ -302,29 +307,34 @@ async function openApp(kind) {
   if (busy) return; busy = true; blip(700, .06);
   await rift("#efe6d2", () => {
     root.style.setProperty("--accent", "#e8c46a");
-    if (kind === "profile") body.innerHTML = `
-      <div><div class="crt"><div class="crt-in"><canvas></canvas></div></div>
+    const links = ME.links.map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("");
+    if (kind === "profile") {
+      body.innerHTML = `
+      <div><div class="crt portrait"><div class="crt-in"><canvas></canvas></div></div>
       <div class="crt-cap"><span><i></i>player 1</span><span>${ME.handle}</span></div></div>
       <div class="detail">
         <p class="meta" style="justify-content:flex-start"><span>profile</span><span>${ME.role}</span></p>
         <h2>${ME.name}</h2>
+        <p class="tl">${ME.school}</p>
         <p class="about">${ME.bio}</p>
-        <h3>stats</h3><ul>${ME.facts.map(([k, v]) => `<li><span class="dim">${k} /</span> ${v}</li>`).join("")}
-          <li><span class="dim">carts on shelf /</span> ${P.length}</li></ul>
-        <div class="actions">${ME.links.map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("")}</div>
+        <h3>orgs</h3>
+        <div class="orgs">${ME.orgs.map(o => `
+          <a class="org" ${o.url ? `href="${o.url}" target="_blank" rel="noopener"` : ""}>
+            <span class="org-tag">${o.short}</span>
+            <span class="org-body"><b>${o.name}</b><em>${o.role}</em><span>${o.about}</span>
+            ${o.did ? `<ul>${o.did.map(d => `<li>${d}</li>`).join("")}</ul>` : ""}</span>
+          </a>`).join("")}</div>
+        <h3>stats</h3><ul>${ME.facts.map(([k, v]) => `<li><span class="dim">${k} /</span> ${v}</li>`).join("")}</ul>
+        <div class="actions">${links}</div>
       </div>`;
-    else body.innerHTML = `
-      <div class="detail" style="grid-column:1/-1;max-width:640px">
+      pixelReveal(body.querySelector("canvas"), ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
+    } else body.innerHTML = `
+      <div class="detail" style="grid-column:1/-1;max-width:680px">
         <p class="meta" style="justify-content:flex-start"><span>mail</span></p>
         <h2>Say hi.</h2>
-        <p class="about">Open to internships, freelance sites and hackathon teams.</p>
-        <div class="actions">${ME.links.map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("")}</div>
-        <p class="note">Draft: add your email / socials in projects.js → PROFILE.links.</p>
+        <p class="about">${ME.mail}</p>
+        <div class="actions">${links}</div>
       </div>`;
-    const cv = body.querySelector("canvas");
-    if (cv) drawArt(cv, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: [
-      "............", "....1111....", "...111111...", "...131131...", "...111111...", "....1221....",
-      "....1111....", "..22222222..", ".2222222222.", ".2222222222.", ".2222222222.", "............"] }, 96, 60, 3);
     show("screen");
   });
   history.replaceState(null, "", `#/${kind}`);
