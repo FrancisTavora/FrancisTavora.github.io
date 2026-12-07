@@ -28,8 +28,7 @@ $("#crt").onclick = e => {
   const on = document.body.classList.toggle("no-crt");
   e.currentTarget.textContent = on ? "crt off" : "crt on"; e.currentTarget.setAttribute("aria-pressed", !on);
 };
-const tick = () => { const d = new Date(); $("#clock").textContent = d.toTimeString().slice(0, 5); };
-tick(); setInterval(tick, 15000);
+
 
 /* ---------------- pixel art labels ---------------- */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -90,7 +89,7 @@ P.forEach(p => {
   const el = document.createElement("div");
   el.className = `cart ${PLAT[p.platform]}`;
   el.style.setProperty("--body", p.body);
-  el.innerHTML = `
+  el.innerHTML = `<div class="box">
     <div class="f front">
       <div class="grip"></div>
       <div class="label"><canvas></canvas><div class="lt"><span>${p.title}</span><em>${p.year.slice(-4)}</em></div></div>
@@ -99,30 +98,44 @@ P.forEach(p => {
     </div>
     <div class="f back" data-id="${p.id}.cart — do not remove while on"></div>
     <div class="f left"></div><div class="f right"></div>
-    <div class="f top"></div><div class="f bottom"></div>`;
+    <div class="f top"></div><div class="f bottom"></div></div>`;
   drawArt(el.querySelector("canvas"), p);
   el.onclick = () => { const i = list.indexOf(p); if (i === idx) open(p); else select(i); };
   ring.append(el); carts.set(p, el);
 });
 
 let tilt = { x: 0, y: 0 }, tiltT = { x: 0, y: 0 };
+// offset from the middle cart, wrapping around so the shelf loops
+function wrapOff(i) {
+  const n = list.length; let o = ((i - idx) % n + n) % n;
+  if (o > n / 2) o -= n;
+  return o;
+}
 function baseTransform(o) {
   const a = Math.abs(o), s = Math.sign(o);
-  const x = s * (a <= 1 ? a * 330 : 330 + (a - 1) * 160);
-  return `translate3d(${x}px,0,${-a * 190}px) rotateY(${-s * Math.min(a, 2) * 32}deg)`;
+  const x = s * (a <= 1 ? a * 350 : 350 + (a - 1) * 210);
+  const sc = 1 - Math.min(a, 3) * .1;
+  return `translate3d(${x}px,0,${a ? -a * 170 : 80}px) rotateY(${-s * Math.min(a, 2) * 28}deg) scale(${sc})`;
 }
 function layout() {
   P.forEach(p => {
     const el = carts.get(p), i = list.indexOf(p);
-    el.classList.toggle("far", i < 0 || Math.abs(i - idx) > 3);
-    el.classList.toggle("sel", i === idx);
-    el.style.zIndex = i < 0 ? 0 : 10 - Math.abs(i - idx);
-    if (i >= 0 && i !== idx) el.style.transform = baseTransform(i - idx);
-    if (i < 0) el.style.transform = "translate3d(0,0,-900px)";
+    const o = i < 0 ? null : wrapOff(i), a = o === null ? 9 : Math.abs(o);
+    // a cart that wraps from one end to the other jumps instead of sliding across the middle
+    if (o !== null && el._o !== undefined && el._o !== null && Math.abs(o - el._o) > 1.5) {
+      el.style.transition = "none"; el.style.transform = baseTransform(o); void el.offsetWidth; el.style.transition = "";
+    }
+    el._o = o;
+    el.classList.toggle("far", a > 3);
+    el.classList.toggle("sel", o === 0);
+    el.style.zIndex = 10 - a;
+    el.style.setProperty("--blur", `${Math.min(a, 3) * 1.6}px`);
+    el.style.setProperty("--dim", `${1 - Math.min(a, 3) * .17}`);
+    el.style.transform = o === null ? "translate3d(0,0,-900px)" : baseTransform(o);
   });
   const p = list[idx]; if (!p) return;
   root.style.setProperty("--accent", p.color);
-  $("#iPlat").textContent = p.platform;
+  $("#iPlat").textContent = p.label || p.platform;
   $("#iYear").textContent = p.year;
   $("#iCount").textContent = `${idx + 1} / ${list.length}`;
   $("#iTitle").textContent = p.title;
@@ -137,16 +150,16 @@ function select(i) {
   if (busy || !list.length) return;
   idx = (i + list.length) % list.length; blip(520 + idx * 40, .04); layout();
 }
-// selected cart floats and follows the pointer
-let t0 = performance.now();
+// selected cart floats and follows the pointer (on the inner box, so carousel moves stay smooth)
+let t0 = performance.now(), lastBox = null;
 (function loop(t) {
   tilt.x += (tiltT.x - tilt.x) * .08; tilt.y += (tiltT.y - tilt.y) * .08;
-  const p = list[idx], el = p && carts.get(p);
-  if (el && !busy && view === "library") {
+  const p = list[idx], el = p && carts.get(p), box = el && el.firstElementChild;
+  if (lastBox && lastBox !== box) lastBox.style.transform = "";
+  if (box && !busy && view === "library") {
     const k = reduce ? 0 : 1, s = (t - t0) / 1000;
-    el.style.transition = "transform .1s linear";
-    el.style.transform = `translate3d(0,${Math.sin(s * 1.6) * 6 * k}px,70px) rotateY(${tilt.x * 28 + Math.sin(s * .7) * 8 * k}deg) rotateX(${-tilt.y * 16 + 4}deg)`;
-    clearTimeout(el._tt); el._tt = setTimeout(() => el.style.transition = "", 120);
+    box.style.transform = `translateY(${(-6 - Math.sin(s * 1.6) * 6) * k}px) rotateY(${tilt.x * 26 + Math.sin(s * .7) * 7 * k}deg) rotateX(${-tilt.y * 12 + 3}deg)`;
+    lastBox = box;
   }
   requestAnimationFrame(loop);
 })(t0);
@@ -208,20 +221,31 @@ function rift(color, onMid) {
 const screen = $("#screen"), body = $("#screenBody");
 async function open(p, fromHash) {
   if (busy || !p) return; busy = true;
-  blip(330, .08); setTimeout(() => blip(990, .12, "square"), 120);
+  blip(520, .05);
   const el = carts.get(p);
   if (!fromHash && view === "library" && !reduce) {
+    // 1) everything else fades back, the slot rises out of the shelf floor
     document.body.classList.add("inserting");
-    el.style.transition = "transform .25s ease-out";
-    el.style.transform = "translate3d(0,-50px,90px) rotateX(0deg)";
-    await wait(250);
-    el.style.transition = "transform .35s cubic-bezier(.6,0,.9,.4)";
-    el.style.transform = "translate3d(0,340px,40px) rotateX(-8deg)";
-    await wait(300);
+    carts.forEach(c => { if (c !== el) { c.style.setProperty("--dim", ".12"); c.style.setProperty("--blur", "6px"); } });
+    const box = el.firstElementChild, H = el.offsetHeight;
+    box.style.transition = "transform .16s ease-out"; box.style.transform = "";
+    // 2) anticipation: a quick lift, straightened up
+    el.style.transition = "transform .17s cubic-bezier(.2,.8,.3,1)";
+    el.style.transform = "translate3d(0,-34px,120px) scale(1.04)";
+    await wait(170);
+    // 3) drop: accelerates like it is falling into the slot
+    el.style.transition = "transform .2s cubic-bezier(.6,0,.95,.5)";
+    el.style.transform = `translate3d(0,${H * .46}px,80px) scale(1)`;
+    await wait(200);
+    // 4) impact: click, flash, a little settle and shake
+    blip(140, .09, "triangle", .12); blip(1700, .03, "square", .04);
+    document.body.classList.add("clicked");
+    el.style.transition = "transform .11s cubic-bezier(.3,1.6,.5,1)";
+    el.style.transform = `translate3d(0,${H * .43}px,80px) scale(1.01,.99)`;
+    await wait(150);
   }
   root.style.setProperty("--accent", p.color);
-  await rift(p.color, () => { renderProject(p); show("screen"); });
-  document.body.classList.remove("inserting");
+  await rift(p.color, () => { renderProject(p); show("screen"); document.body.classList.remove("inserting", "clicked"); });
   history.replaceState(null, "", `#/p/${p.id}`);
   busy = false;
 }
@@ -233,7 +257,7 @@ function show(v) {
 async function back() {
   if (busy || view !== "screen") return; busy = true; blip(300, .08);
   const p = list[idx];
-  await rift(p ? p.color : "#e8c46a", () => { show("library"); layout(); });
+  await rift(p ? p.color : "#e8c46a", () => { carts.forEach(el => { el.style.transition = ""; el.firstElementChild.style.transition = ""; }); show("library"); fitRing(); layout(); });
   history.replaceState(null, "", location.pathname);
   busy = false;
 }
@@ -305,7 +329,9 @@ function pixelReveal(cv, src, p, keep) {
 /* ---------------- profile + mail ---------------- */
 async function openApp(kind) {
   if (busy) return; busy = true; blip(700, .06);
+  if (view === "library" && !reduce) { document.body.classList.add("leaving"); await wait(140); }
   await rift("#efe6d2", () => {
+    document.body.classList.remove("leaving");
     root.style.setProperty("--accent", "#e8c46a");
     const links = (ME.facebook ? [["facebook", ME.facebook], ...ME.links] : ME.links).map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("");
     if (kind === "profile") {
@@ -424,6 +450,12 @@ function route() {
 function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 addEventListener("hashchange", () => { if (location.hash) route(); else if (view === "screen") back(); });
+function fitRing() {
+  const st = $("#stage"), h = st.clientHeight, w = st.clientWidth;
+  const sc = Math.max(.55, Math.min(1.3, h / 400, w / 900));
+  $("#ring").style.setProperty("--fit", sc);
+}
+addEventListener("resize", fitRing); fitRing();
 setShelf("all"); layout();
 if (sessionStorage.getItem("booted") || location.hash) { boot.classList.add("gone"); booting = false; route(); }
 else runBoot();
