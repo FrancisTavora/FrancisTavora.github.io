@@ -35,6 +35,8 @@ window.PROFILE = {
     ["shell", "fish"],
     ["side job", "laptop & PC repairs around Elbi"],
   ],
+  // your Facebook profile link, e.g. "https://www.facebook.com/yourname" (leave "" to hide the buttons)
+  facebook: "",
   links: [
     ["github", "https://github.com/FrancisTavora"],
   ],
@@ -271,6 +273,18 @@ window.PROJECTS = [
     stackLabel: "devices",
     stack: ["Laptops", "Desktops", "Tablets", "Phones"],
     note: "No board-level or soldering work. Message me with your model and the problem for a quote.",
+    contact: true,
+    images: [
+      ["assets/repairs/r36s.jpg", "R36S handheld, opened up"],
+      ["assets/repairs/tablet.jpg", "tablet screen swap, working again"],
+      ["assets/repairs/iphone-line.jpg", "iPhone with a screen line, before"],
+      ["assets/repairs/iphone-about.jpg", "checking the exact model first"],
+      ["assets/repairs/iphone-done.jpg", "iPhone screen replaced"],
+      ["assets/repairs/hp.jpg", "HP laptop, opened up"],
+      ["assets/repairs/acer-dualfan.jpg", "Acer dual-fan laptop, opened up"],
+      ["assets/repairs/acer.jpg", "Acer laptop, dusty fan before cleaning"],
+      ["assets/repairs/acer-battery-swollen.jpg", "swollen battery found inside"],
+    ],
     icon: [
       "............",
       ".........22.",

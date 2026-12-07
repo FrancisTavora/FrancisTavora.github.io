@@ -258,7 +258,7 @@ function renderProject(p) {
       <p class="about">${p.about}</p>
       <h3>${p.featuresLabel || "features"}</h3><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
       <h3>${p.stackLabel || "built with"}</h3><div class="chips">${p.stack.map(s => `<span class="chip">${s}</span>`).join("")}</div>
-      <div class="actions">${btn(p.live, "Y", p.liveLabel || "open live")}${btn(p.source, "B", "source")}</div>
+      <div class="actions">${p.contact ? btn(ME.facebook, "A", "message me on facebook") : ""}${btn(p.live, "Y", p.liveLabel || "open live")}${btn(p.source, "B", "source")}</div>
       ${p.note ? `<p class="note">${p.note}</p>` : ""}
     </div>
     <nav class="navp">
@@ -307,7 +307,7 @@ async function openApp(kind) {
   if (busy) return; busy = true; blip(700, .06);
   await rift("#efe6d2", () => {
     root.style.setProperty("--accent", "#e8c46a");
-    const links = ME.links.map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("");
+    const links = (ME.facebook ? [["facebook", ME.facebook], ...ME.links] : ME.links).map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("");
     if (kind === "profile") {
       body.innerHTML = `
       <div><div class="crt portrait"><div class="crt-in"><canvas></canvas></div></div>
