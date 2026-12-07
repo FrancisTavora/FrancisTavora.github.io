@@ -1,6 +1,7 @@
 // Everything on the site lives here. Add a project = add an object to PROJECTS.
 // platform: web | linux | mobile | service  (decides the cart shape + shelf tab)
 // images: [ [file, caption], ... ]  first one is shown first
+// why + impact: what it changed (shown first). about/features/stack go in the "manual" at the bottom
 // icon: 12x12 pixel art. "." = empty, 1 = light, 2 = accent, 3 = dark
 window.PROFILE = {
   name: "Francis Tavora",
@@ -49,6 +50,12 @@ window.PROFILE = {
 window.PROJECTS = [
   {
     id: "nightfall",
+    why: "Late-night browsing without the flashbang.",
+    impact: [
+      "Bright pages go dark, but sites that are already dark stay exactly how their designers made them",
+      "Text stays readable: it is checked against a contrast level, not just inverted",
+      "Works on the Google Docs, Sheets and Slides pages I use for school every day",
+    ],
     title: "Nightfall",
     platform: "web",
     label: "browser extension",
@@ -83,6 +90,12 @@ window.PROJECTS = [
   },
   {
     id: "typeshi",
+    why: "Typing practice that also gets you through a book.",
+    impact: [
+      "Practice time turns into reading time: you finish real chapters instead of random words",
+      "Picks up where you left off in every book, so short sessions still add up",
+      "Shows how your speed and accuracy change page by page",
+    ],
     title: "TypeShi",
     platform: "web",
     label: "web app",
@@ -118,6 +131,12 @@ window.PROJECTS = [
   },
   {
     id: "pizzarazzi",
+    why: "A real kitchen takes real orders through it.",
+    impact: [
+      "Pizzarazzi MNL can take pickup and delivery pre-orders online",
+      "No monthly platform fees: it runs on free hosting and sends orders by email",
+      "Customers can browse the full menu and build their order on their phone",
+    ],
     title: "Pizzarazzi MNL",
     platform: "web",
     label: "client website",
@@ -153,6 +172,12 @@ window.PROJECTS = [
   },
   {
     id: "claude-usage",
+    why: "Never get cut off mid-task by a limit you could not see.",
+    impact: [
+      "Both Claude Code limits are always visible on the panel, no website to open",
+      "You know when each limit resets, so you can plan big tasks around it",
+      "A heads-up notification before you run out",
+    ],
     title: "Claude Usage",
     platform: "linux",
     label: "plasma applet",
@@ -186,6 +211,12 @@ window.PROJECTS = [
   },
   {
     id: "trackpad-edges",
+    why: "A favourite laptop feature, brought to any Linux laptop.",
+    impact: [
+      "Volume, brightness and keyboard light with one swipe, no hunting for keys",
+      "Laptop screen and external monitors change brightness together and actually match",
+      "Settings survive reboots and sleep, so it just keeps working",
+    ],
     title: "trackpad-edges",
     platform: "linux",
     label: "linux tool",
@@ -219,6 +250,12 @@ window.PROJECTS = [
   },
   {
     id: "disasterprep",
+    why: "Where I learned to build a mobile app with maps.",
+    impact: [
+      "My first Flutter app, built from scratch as a personal project",
+      "Learned maps, location and routing on a phone",
+      "Thought through how someone in a hurry would find the closest safe place",
+    ],
     title: "DisasterPrep",
     platform: "mobile",
     label: "mobile app",
@@ -254,6 +291,12 @@ window.PROJECTS = [
   },
   {
     id: "repairs",
+    why: "Students get their devices back working, without leaving Elbi.",
+    impact: [
+      "Old laptops get a second life with an SSD, RAM or a new battery",
+      "You see the exact part first and we test it together before you pay",
+      "Phones, tablets and handhelds fixed too, not just laptops",
+    ],
     title: "Elbi Repairs",
     platform: "service",
     label: "repair service",

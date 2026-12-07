@@ -271,46 +271,95 @@ function renderProject(p) {
   const btn = (href, k, label) => href ? `<a class="act" href="${href}" target="_blank" rel="noopener"><b>${k}</b> ${label}</a>` : "";
   body.innerHTML = `
     <div>
-      <div class="crt"><div class="crt-in"><canvas></canvas></div></div>
+      ${tv("", imgs.length > 1 ? imgs.length : 1)}
       <div class="crt-cap"><span><i></i>${p.id}.cart</span><span class="capt">${imgs.length ? imgs[0][1] : "no capture yet"}</span></div>
       ${imgs.length > 1 ? `<div class="thumbs">${imgs.map(([src, cap], n) => `<button class="thumb${n ? "" : " on"}" data-n="${n}" title="${cap}"><img src="${src}" alt="${cap}" loading="lazy"></button>`).join("")}</div>` : ""}
     </div>
     <div class="detail">
       <p class="meta" style="justify-content:flex-start"><span>${p.label || p.platform}</span><span>${p.year}</span>${p.badge ? `<span>${p.badge}</span>` : ""}</p>
-      <h2>${p.title}</h2>
-      <p class="tl">${p.tagline}</p>
-      <p class="about">${p.about}</p>
-      <h3>${p.featuresLabel || "features"}</h3><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
-      <h3>${p.stackLabel || "built with"}</h3><div class="chips">${p.stack.map(s => `<span class="chip">${s}</span>`).join("")}</div>
+      <h2><span>${p.title}</span></h2>
+      <p class="tl">${p.why || p.tagline}</p>
+      ${p.impact ? `<h3><span>what it changed</span></h3><ol class="wins">${p.impact.map((f, n) => `<li><b>${n + 1}</b><span>${f}</span></li>`).join("")}</ol>` : ""}
       <div class="actions">${p.contact ? btn(ME.facebook, "A", "message me on facebook") : ""}${btn(p.live, "Y", p.liveLabel || "open live")}${btn(p.source, "B", "source")}</div>
       ${p.note ? `<p class="note">${p.note}</p>` : ""}
     </div>
+    <details class="manual">
+      <summary><span class="m-tag">instruction manual</span><span class="m-t">${p.title}: how it works</span><span class="m-x">open ▾</span></summary>
+      <div class="m-pages">
+        <section><h4><i>01</i>the story</h4><p>${p.about}</p><p class="m-tl">${p.tagline}</p></section>
+        <section><h4><i>02</i>${p.featuresLabel || "features"}</h4><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul></section>
+        <section><h4><i>03</i>${p.stackLabel || "built with"}</h4><div class="chips">${p.stack.map(s => `<span class="chip">${s}</span>`).join("")}</div>
+          ${p.source ? `<p class="m-src">Full readme and code on <a href="${p.source}" target="_blank" rel="noopener">GitHub ↗</a></p>` : ""}</section>
+      </div>
+    </details>
     <nav class="navp">
       <button data-go="${(i - 1 + P.length) % P.length}">◂ ${P[(i - 1 + P.length) % P.length].title}</button>
       <button data-go="${(i + 1) % P.length}">${P[(i + 1) % P.length].title} ▸</button>
     </nav>`;
   body.querySelectorAll("[data-go]").forEach(b => b.onclick = () => swapTo(P[+b.dataset.go]));
+  const man = body.querySelector(".manual");
+  man.addEventListener("toggle", () => { blip(man.open ? 880 : 440, .05); man.querySelector(".m-x").textContent = man.open ? "close ▴" : "open ▾"; if (man.open) setTimeout(() => man.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
   const cv = body.querySelector(".crt-in canvas");
   if (imgs.length) pixelReveal(cv, imgs[0][0], p); else drawArt(cv, p, 96, 60, 3);
-  body.querySelectorAll(".thumb").forEach(b => b.onclick = () => {
-    body.querySelectorAll(".thumb").forEach(t => t.classList.toggle("on", t === b));
-    const [src, cap] = imgs[+b.dataset.n];
-    body.querySelector(".capt").textContent = cap; blip(800, .03);
-    pixelReveal(cv, src, p, true);
-  });
+  staticBurst(320);
+  const go = n => {
+    n = (n + imgs.length) % imgs.length;
+    body.querySelectorAll(".thumb").forEach(t => t.classList.toggle("on", +t.dataset.n === n));
+    const [src, cap] = imgs[n];
+    body.querySelector(".capt").textContent = cap; blip(800, .03); blip(220, .05, "sawtooth", .02);
+    channel(n); staticBurst(220); pixelReveal(cv, src, p, true);
+  };
+  body.querySelectorAll(".thumb").forEach(b => b.onclick = () => go(+b.dataset.n));
+  body.querySelectorAll(".knob").forEach(k => k.onclick = () => imgs.length > 1 && go(ch + (+k.dataset.d)));
 }
 async function swapTo(p) {
   if (busy) return; busy = true; blip(600, .05);
   await rift(p.color, () => { root.style.setProperty("--accent", p.color); renderProject(p); screen.scrollTop = 0; });
   history.replaceState(null, "", `#/p/${p.id}`); busy = false;
 }
-// image loads blocky, then sharpens
+/* the CRT TV the screenshots play on */
+let ch = 0;
+function tv(cls, n) {
+  ch = 0;
+  return `<div class="tv ${cls}">
+    <div class="tv-ears" aria-hidden="true"><i></i><i></i></div>
+    <div class="tv-body">
+      <div class="crt"><div class="crt-in"><canvas></canvas><canvas class="static" width="160" height="100"></canvas><span class="osd">CH 01</span></div></div>
+      <div class="tv-side">
+        <button class="knob" data-d="1" aria-label="Next picture"${n > 1 ? "" : " disabled"}><i></i></button>
+        <button class="knob sm" data-d="-1" aria-label="Previous picture"${n > 1 ? "" : " disabled"}><i></i></button>
+        <span class="grill" aria-hidden="true"></span>
+        <span class="led" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="tv-legs" aria-hidden="true"><i></i><i></i></div>
+  </div>`;
+}
+function channel(n) {
+  ch = n;
+  const osd = body.querySelector(".osd"); if (osd) { osd.textContent = "CH " + String(n + 1).padStart(2, "0"); osd.classList.remove("show"); void osd.offsetWidth; osd.classList.add("show"); }
+  body.querySelectorAll(".knob").forEach((k, i) => k.style.setProperty("--rot", (n * (i ? -40 : 45)) + "deg"));
+}
+// a short burst of TV static (cheap: 160x100 canvas, a few frames)
+function staticBurst(ms) {
+  const c = body.querySelector(".static"); if (!c || reduce) return;
+  const x = c.getContext("2d"), d = x.createImageData(160, 100), t0 = performance.now();
+  c.style.opacity = 1;
+  (function f(t) {
+    const k = (t - t0) / ms; if (k >= 1) { c.style.opacity = 0; return; }
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0); c.style.opacity = 1 - k * k; requestAnimationFrame(f);
+  })(t0);
+}
+// image comes in slightly soft-blocky for a moment, then sharp
 function pixelReveal(cv, src, p, keep) {
   if (!keep) drawArt(cv, p, 96, 60, 3);
   const img = new Image(); img.src = src;
   img.onload = () => {
-    const steps = reduce ? [0] : [8, 16, 32, 64, 128, 0]; let s = 0;
-    const sq = !!cv.closest(".portrait"), W = sq ? 720 : 960, H = sq ? 720 : 600; cv.width = W; cv.height = H;
+    const steps = reduce ? [0] : [40, 90, 200, 0]; let s = 0;
+    const sq = !!cv.closest(".portrait"), dpr = Math.min(devicePixelRatio || 1, 2);
+    const W = Math.round(Math.max(cv.clientWidth, 300) * dpr), H = Math.round(W * (sq ? 1 : cv.clientHeight / cv.clientWidth || .625));
+    cv.width = W; cv.height = H; cv.style.imageRendering = "pixelated";
     const x = cv.getContext("2d"), tmp = document.createElement("canvas"), tx = tmp.getContext("2d");
     const sc = Math.max(W / img.width, H / img.height), dw = img.width * sc, dh = img.height * sc;
     (function step() {
@@ -320,8 +369,14 @@ function pixelReveal(cv, src, p, keep) {
         tmp.width = n; tmp.height = Math.round(n * H / W);
         tx.drawImage(img, (tmp.width - dw * n / W) / 2, (tmp.height - dh * n / W) / 2, dw * n / W, dh * n / W);
         x.drawImage(tmp, 0, 0, W, H);
-      } else x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      if (s < steps.length) setTimeout(step, 70);
+      } else {
+        // whole picture fits (no cropping); the gaps get a dim, blurred copy like an old TV zoom
+        x.imageSmoothingQuality = "high"; cv.style.imageRendering = "auto";
+        const fc = Math.min(W / img.width, H / img.height), fw = img.width * fc, fh = img.height * fc;
+        if (fw < W - 2 || fh < H - 2) { x.filter = "blur(18px) brightness(.45)"; x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh); x.filter = "none"; }
+        x.drawImage(img, (W - fw) / 2, (H - fh) / 2, fw, fh);
+      }
+      if (s < steps.length) setTimeout(step, 55);
     })();
   };
 }
@@ -336,28 +391,28 @@ async function openApp(kind) {
     const links = (ME.facebook ? [["facebook", ME.facebook], ...ME.links] : ME.links).map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("");
     if (kind === "profile") {
       body.innerHTML = `
-      <div><div class="crt portrait"><div class="crt-in"><canvas></canvas></div></div>
+      <div>${tv("portrait", 1)}
       <div class="crt-cap"><span><i></i>player 1</span><span>${ME.handle}</span></div></div>
       <div class="detail">
         <p class="meta" style="justify-content:flex-start"><span>profile</span><span>${ME.role}</span></p>
-        <h2>${ME.name}</h2>
+        <h2><span>${ME.name}</span></h2>
         <p class="tl">${ME.school}</p>
         <p class="about">${ME.bio}</p>
-        <h3>orgs</h3>
+        <h3><span>orgs</span></h3>
         <div class="orgs">${ME.orgs.map(o => `
           <a class="org" ${o.url ? `href="${o.url}" target="_blank" rel="noopener"` : ""}>
             <span class="org-tag">${o.short}</span>
             <span class="org-body"><b>${o.name}</b><em>${o.role}</em><span>${o.about}</span>
             ${o.did ? `<ul>${o.did.map(d => `<li>${d}</li>`).join("")}</ul>` : ""}</span>
           </a>`).join("")}</div>
-        <h3>stats</h3><ul>${ME.facts.map(([k, v]) => `<li><span class="dim">${k} /</span> ${v}</li>`).join("")}</ul>
+        <h3><span>stats</span></h3><ul>${ME.facts.map(([k, v]) => `<li><span class="dim">${k} /</span> ${v}</li>`).join("")}</ul>
         <div class="actions">${links}</div>
       </div>`;
-      pixelReveal(body.querySelector("canvas"), ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
+      staticBurst(320); pixelReveal(body.querySelector("canvas"), ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
     } else body.innerHTML = `
       <div class="detail" style="grid-column:1/-1;max-width:680px">
         <p class="meta" style="justify-content:flex-start"><span>mail</span></p>
-        <h2>Say hi.</h2>
+        <h2><span>Say hi.</span></h2>
         <p class="about">${ME.mail}</p>
         <div class="actions">${links}</div>
       </div>`;
