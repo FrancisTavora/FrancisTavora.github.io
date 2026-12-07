@@ -58,6 +58,13 @@ function drawArt(cv, p, W = 64, H = 40, s = 2) {
   return cv;
 }
 
+/* ---------------- colour themes (each project's own palette) ---------------- */
+const BASE = { bg: "#0d0c12", surface: "#16141f", text: "#efe6d2", accent: "#e8c46a", on: "#0d0c12" };
+function theme(t = BASE) {
+  root.style.setProperty("--pbg", t.bg); root.style.setProperty("--psurf", t.surface);
+  root.style.setProperty("--ptext", t.text); root.style.setProperty("--pacc", t.accent); root.style.setProperty("--pon", t.on);
+}
+
 /* ---------------- shelf tabs ---------------- */
 const tabs = $("#tabs");
 SHELVES.forEach(([k, name]) => {
@@ -87,27 +94,19 @@ function shiftShelf(d) {
 const ring = $("#ring"), carts = new Map();
 P.forEach(p => {
   const el = document.createElement("div");
-  el.className = `cart case ${PLAT[p.platform]}`;
+  el.className = `cart ${PLAT[p.platform]}`;
   el.style.setProperty("--body", p.body);
-  const cover = p.images && p.images.length ? `<img src="${p.images[0][0]}" alt="" decoding="async">` : `<canvas></canvas>`;
   el.innerHTML = `<div class="box">
-    <div class="f inside"><div class="tray"></div></div>
-    <div class="disc"><canvas></canvas><i></i></div>
-    <div class="cover">
-      <div class="cv cv-front">
-        <div class="band"><b>FERIN</b><span>${p.platform === "service" ? "repairs" : p.platform}</span></div>
-        <div class="art">${cover}</div>
-        <div class="ttl"><span>${p.title}</span><em>${p.label || p.platform}</em></div>
-        <div class="rate"><b>FT</b><small>${p.year.slice(-4)}</small></div>
-      </div>
-      <div class="cv cv-in"></div>
+    <div class="f front">
+      <div class="grip"></div>
+      <div class="label"><canvas></canvas><div class="lt"><span>${p.title}</span><em>${p.year.slice(-4)}</em></div></div>
+      ${p.private ? '<span class="lock">PRIVATE</span>' : ""}
+      <div class="emboss">FT·${p.platform.toUpperCase()}</div>
     </div>
-    <div class="f back"></div>
-    <div class="f left spine"><div class="sp-band"></div><span>${p.title}</span><em>FT</em></div>
-    <div class="f right"></div>
+    <div class="f back" data-id="${p.id}.cart — do not remove while on"></div>
+    <div class="f left"></div><div class="f right"></div>
     <div class="f top"></div><div class="f bottom"></div></div>`;
-  const cc = el.querySelector(".art canvas"); if (cc) drawArt(cc, p, 48, 60, 2);
-  drawArt(el.querySelector(".disc canvas"), p, 40, 40, 2);
+  drawArt(el.querySelector("canvas"), p);
   el.onclick = () => { const i = list.indexOf(p); if (i === idx) open(p); else select(i); };
   ring.append(el); carts.set(p, el);
 });
@@ -121,9 +120,9 @@ function wrapOff(i) {
 }
 function baseTransform(o) {
   const a = Math.abs(o), s = Math.sign(o);
-  const x = s * (a <= 1 ? a * 310 : 310 + (a - 1) * 190);
+  const x = s * (a <= 1 ? a * 360 : 360 + (a - 1) * 230);
   const sc = 1 - Math.min(a, 3) * .1;
-  return `translate3d(${x}px,0,${a ? -a * 170 : 80}px) rotateY(${-s * Math.min(a, 2) * 28}deg) scale(${sc})`;
+  return `translate3d(${x}px,0,${a ? -a * 150 : 80}px) rotateY(${-s * Math.min(a, 2) * 24}deg) scale(${sc})`;
 }
 function layout() {
   P.forEach(p => {
@@ -137,12 +136,13 @@ function layout() {
     el.classList.toggle("far", a > 3);
     el.classList.toggle("sel", o === 0);
     el.style.zIndex = 10 - a;
-    el.style.setProperty("--blur", `${Math.min(a, 3) * 1.6}px`);
-    el.style.setProperty("--dim", `${1 - Math.min(a, 3) * .17}`);
+    el.style.setProperty("--blur", `${[0, .4, 1.2, 2][Math.min(a, 3)]}px`);
+    el.style.setProperty("--dim", `${[1, .9, .78, .65][Math.min(a, 3)]}`);
     el.style.transform = o === null ? "translate3d(0,0,-900px)" : baseTransform(o);
   });
   const p = list[idx]; if (!p) return;
   root.style.setProperty("--accent", p.color);
+  theme(p.theme);
   $("#iPlat").textContent = p.label || p.platform;
   $("#iYear").textContent = p.year;
   $("#iCount").textContent = `${idx + 1} / ${list.length}`;
@@ -179,8 +179,10 @@ $("#aOpen").onclick = () => open(list[idx]);
 // wheel + swipe on the stage
 let wheelLock = 0;
 $("#stage").addEventListener("wheel", e => {
+  // sideways scroll / shift+wheel flips carts; normal up/down scroll still moves the page
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+  if (!d) return;
   e.preventDefault(); const now = Date.now(); if (now - wheelLock < 220) return;
-  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   if (Math.abs(d) > 8) { wheelLock = now; select(idx + Math.sign(d)); }
 }, { passive: false });
 let sx = null;
@@ -232,29 +234,26 @@ async function open(p, fromHash) {
   blip(520, .05);
   const el = carts.get(p);
   if (!fromHash && view === "library" && !reduce) {
-    // 1) everything else fades back, the disc slot rises out of the shelf floor
+    if (!atGames()) { toSection("games"); await wait(450); }
+    // 1) everything else fades back, the slot rises out of the shelf floor
     document.body.classList.add("inserting");
     carts.forEach(c => { if (c !== el) { c.style.setProperty("--dim", ".12"); c.style.setProperty("--blur", "6px"); } });
-    const box = el.firstElementChild, cov = el.querySelector(".cover"), disc = el.querySelector(".disc"), H = el.offsetHeight;
+    const box = el.firstElementChild, H = el.offsetHeight;
     box.style.transition = "transform .16s ease-out"; box.style.transform = "";
-    // 2) lift a little and swing the case open
-    el.style.transition = "transform .22s cubic-bezier(.2,.8,.3,1)";
-    el.style.transform = "translate3d(0,-26px,110px) scale(1.03)";
-    blip(900, .03, "square", .03);
-    cov.style.transition = "transform .26s cubic-bezier(.3,.9,.4,1)";
-    cov.style.transform = "rotateY(-145deg)";
-    await wait(230);
-    // 3) the disc pops out, spinning, and drops into the slot
-    disc.style.transition = "transform .12s ease-out";
-    disc.style.transform = "translate3d(0,-10px,26px) rotate(90deg)";
-    await wait(110);
-    disc.style.transition = "transform .24s cubic-bezier(.55,0,.9,.45)";
-    disc.style.transform = `translate3d(0,${H * .95}px,26px) rotate(400deg)`;
-    await wait(230);
-    // 4) it clicks in: sound, slot light, a tiny jolt
+    // 2) anticipation: a quick lift, straightened up
+    el.style.transition = "transform .17s cubic-bezier(.2,.8,.3,1)";
+    el.style.transform = "translate3d(0,-34px,120px) scale(1.04)";
+    await wait(170);
+    // 3) drop: accelerates like it is falling into the slot
+    el.style.transition = "transform .2s cubic-bezier(.6,0,.95,.5)";
+    el.style.transform = `translate3d(0,${H * .46}px,80px) scale(1)`;
+    await wait(200);
+    // 4) impact: click, flash, a little settle and shake
     blip(140, .09, "triangle", .12); blip(1700, .03, "square", .04);
     document.body.classList.add("clicked");
-    await wait(140);
+    el.style.transition = "transform .11s cubic-bezier(.3,1.6,.5,1)";
+    el.style.transform = `translate3d(0,${H * .43}px,80px) scale(1.01,.99)`;
+    await wait(150);
   }
   root.style.setProperty("--accent", p.color);
   await rift(p.color, () => { renderProject(p); show("screen"); document.body.classList.remove("inserting", "clicked"); });
@@ -262,9 +261,12 @@ async function open(p, fromHash) {
   busy = false;
 }
 function show(v) {
+  const L = $("#library");
   view = v === "screen" ? "screen" : "library";
+  document.body.classList.toggle("on-screen", view === "screen");
   screen.hidden = view !== "screen"; $("#library").hidden = view === "screen";
-  if (view === "screen") { screen.scrollTop = 0;}
+  if (view === "screen") { screen.scrollTop = 0; }
+  else L.scrollTop = $("#games").offsetTop; // coming back from a project lands on the games
 }
 async function back() {
   if (busy || view !== "screen") return; busy = true; blip(300, .08);
@@ -277,6 +279,7 @@ $("#back").onclick = back;
 
 function renderProject(p) {
   const i = P.indexOf(p);
+  theme(p.theme);
   if (!list.includes(p)) { shelf = "all"; list = P.slice(); tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === "all")); }
   idx = list.indexOf(p);
   const imgs = p.images || [];
@@ -333,27 +336,19 @@ async function swapTo(p) {
 let ch = 0;
 function tv(cls, n) {
   ch = 0;
-  return `<div class="tv ${cls}">
-    <div class="tv-ears" aria-hidden="true"><i></i><i></i></div>
-    <div class="tv-body">
-      <div class="crt"><div class="crt-in"><canvas></canvas><canvas class="static" width="160" height="100"></canvas><span class="osd">CH 01</span></div></div>
-      <div class="tv-side">
-        <button class="knob" data-d="1" aria-label="Next picture"${n > 1 ? "" : " disabled"}><i></i></button>
-        <button class="knob sm" data-d="-1" aria-label="Previous picture"${n > 1 ? "" : " disabled"}><i></i></button>
-        <span class="grill" aria-hidden="true"></span>
-        <span class="led" aria-hidden="true"></span>
-      </div>
+  return `<div class="shot ${cls}">
+    <div class="crt-in"><canvas></canvas><canvas class="static" width="160" height="100"></canvas><span class="osd">01</span>
+      ${n > 1 ? `<button class="knob prev" data-d="-1" aria-label="Previous picture">‹</button><button class="knob next" data-d="1" aria-label="Next picture">›</button>` : ""}
     </div>
-    <div class="tv-legs" aria-hidden="true"><i></i><i></i></div>
   </div>`;
 }
 function channel(n) {
   ch = n;
-  const osd = body.querySelector(".osd"); if (osd) { osd.textContent = "CH " + String(n + 1).padStart(2, "0"); osd.classList.remove("show"); void osd.offsetWidth; osd.classList.add("show"); }
-  body.querySelectorAll(".knob").forEach((k, i) => k.style.setProperty("--rot", (n * (i ? -40 : 45)) + "deg"));
+  const osd = body.querySelector(".osd"); if (osd) { osd.textContent = String(n + 1).padStart(2, "0"); osd.classList.remove("show"); void osd.offsetWidth; osd.classList.add("show"); }
 }
 // a short burst of TV static (cheap: 160x100 canvas, a few frames)
 function staticBurst(ms) {
+  return; // the TV static is gone with the TV
   const c = body.querySelector(".static"); if (!c || reduce) return;
   const x = c.getContext("2d"), d = x.createImageData(160, 100), t0 = performance.now();
   c.style.opacity = 1;
@@ -399,7 +394,7 @@ async function openApp(kind) {
   if (view === "library" && !reduce) { document.body.classList.add("leaving"); await wait(140); }
   await rift("#efe6d2", () => {
     document.body.classList.remove("leaving");
-    root.style.setProperty("--accent", "#e8c46a");
+    root.style.setProperty("--accent", "#e8c46a"); theme(BASE);
     const links = (ME.facebook ? [["facebook", ME.facebook], ...ME.links] : ME.links).map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("");
     if (kind === "profile") {
       body.innerHTML = `
@@ -436,7 +431,7 @@ async function openApp(kind) {
 document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openApp(b.dataset.open));
 
 /* ---------------- keyboard ---------------- */
-document.addEventListener("pointerup", e => { const b = e.target.closest?.("#stage button, #shelves button"); if (b) b.blur(); });
+document.addEventListener("pointerup", e => { const b = e.target.closest?.("#stage button, #shelves button, #toGames, #cue"); if (b) b.blur(); });
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -449,13 +444,14 @@ addEventListener("keydown", e => {
   if (busy) return;
   if (k === "arrowright") { e.preventDefault(); select(idx + 1); }
   else if (k === "arrowleft") { e.preventDefault(); select(idx - 1); }
-  else if (k === "arrowup") { e.preventDefault(); shiftShelf(-1); }
-  else if (k === "arrowdown") { e.preventDefault(); shiftShelf(1); }
+  else if (k === "arrowup") { e.preventDefault(); toSection("hero"); }
+  else if (k === "arrowdown") { e.preventDefault(); toSection("games"); }
   else if (k === "enter" || k === "a" || k === " ") {
     const f = document.activeElement;
     // let Enter press a focused link or a non-shelf button (profile, mail, source...) like normal
     if (k !== "a" && f && f !== document.body && f.matches("a, button") && !f.closest("#stage, #shelves, .cart")) return;
-    e.preventDefault(); open(list[idx]);
+    e.preventDefault();
+    if (!atGames()) toSection("games"); else open(list[idx]);
   }
   else if (k === "q") shiftShelf(-1);
   else if (k === "e") shiftShelf(1);
@@ -519,6 +515,22 @@ async function startGame() {
 }
 boot.onclick = startGame;
 
+/* ---------------- profile hero (first thing you see) ---------------- */
+$("#hName").textContent = ME.name; $("#pcName").textContent = ME.name;
+$("#hRole").textContent = `${ME.role} · ${ME.school}`;
+$("#hBio").textContent = ME.bio;
+$("#pcHandle").textContent = "@" + ME.handle;
+$("#pcSchool").textContent = ME.school;
+$("#pcStats").innerHTML = ME.facts.map(([k, v]) => `<span><em>${k}</em>${v}</span>`).join("");
+$("#hOrgs").innerHTML = ME.orgs.map(o => `<a class="horg" href="${o.url}" target="_blank" rel="noopener"><b>${o.short}</b><span>${o.role}</span></a>`).join("")
+  + (ME.facebook ? `<a class="horg" href="${ME.facebook}" target="_blank" rel="noopener"><b>fb</b><span>message me</span></a>` : "")
+  + ME.links.map(([k, h]) => `<a class="horg" href="${h}" target="_blank" rel="noopener"><b>${k}</b><span>code</span></a>`).join("");
+const LIB = $("#library");
+function toSection(id) { LIB.scrollTo({ top: id === "games" ? $("#games").offsetTop : 0, behavior: reduce ? "auto" : "smooth" }); }
+$("#toGames").onclick = $("#cue").onclick = () => toSection("games");
+const atGames = () => LIB.scrollTop > $("#games").offsetTop * .5;
+LIB.addEventListener("scroll", () => document.body.classList.toggle("at-games", atGames()), { passive: true });
+
 /* ---------------- routing ---------------- */
 function route() {
   const h = location.hash;
@@ -531,7 +543,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 addEventListener("hashchange", () => { if (location.hash) route(); else if (view === "screen") back(); });
 function fitRing() {
   const st = $("#stage"), h = st.clientHeight, w = st.clientWidth;
-  const sc = Math.max(.4, Math.min(1.25, (h - 20) / 390, w / (w < 600 ? 500 : 820)));
+  const sc = Math.max(.45, Math.min(1.3, (h - 30) / 360, w / (w < 600 ? 520 : 900)));
   $("#ring").style.setProperty("--fit", sc);
 }
 addEventListener("resize", fitRing); fitRing();

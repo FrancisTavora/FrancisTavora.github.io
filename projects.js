@@ -1,6 +1,7 @@
 // Everything on the site lives here. Add a project = add an object to PROJECTS.
 // platform: web | linux | mobile | service  (decides the cart shape + shelf tab)
 // images: [ [file, caption], ... ]  first one is shown first
+// theme: the project's own colours (from its CSS / app theme); colours its cart, page and glow
 // why + impact: what it changed (shown first). about/features/stack go in the "manual" at the bottom
 // icon: 12x12 pixel art. "." = empty, 1 = light, 2 = accent, 3 = dark
 window.PROFILE = {
@@ -61,7 +62,8 @@ window.PROJECTS = [
     label: "browser extension",
     year: "2026",
     color: "#e8c46a",
-    body: "#22263a",
+    body: "#252931",
+    theme: { bg: "#1b1e24", surface: "#252931", text: "#e6e8ec", accent: "#e8c46a", on: "#1b1e24" },
     tagline: "Dark mode that only darkens what is really light.",
     about: "A dark-mode extension for Firefox and Chromium browsers, built to fix what Dark Reader gets wrong. It reads the colour each element actually renders with, so dark navbars, photos and bright buttons are left alone.",
     features: [
@@ -100,8 +102,9 @@ window.PROJECTS = [
     platform: "web",
     label: "web app",
     year: "2026",
-    color: "#f2b84b",
-    body: "#2a2a30",
+    color: "#e2b86b",
+    body: "#26282e",
+    theme: { bg: "#1e1f24", surface: "#26282e", text: "#d8dae3", accent: "#e2b86b", on: "#1e1f24" },
     tagline: "Type through whole books, page by page.",
     about: "A minimal typing-test style site where the text is a real book. Load an epub link, a local file, an archive.org item or pasted text, and type through it chapter by chapter. Progress and stats are saved in your browser.",
     features: [
@@ -141,8 +144,9 @@ window.PROJECTS = [
     platform: "web",
     label: "client website",
     year: "2026",
-    color: "#ff6a2b",
-    body: "#3a1d14",
+    color: "#ff5a1f",
+    body: "#1a1714",
+    theme: { bg: "#0c0b0a", surface: "#1a1714", text: "#f3ede4", accent: "#ff5a1f", on: "#140a05" },
     tagline: "Order site for a Neapolitan pizza kitchen in Marikina.",
     about: "Website for Pizzarazzi MNL, a made-to-order pizza kitchen. Customers browse the menu, fill a cart and send a pickup or delivery order at least a day ahead. No payment online, no backend: orders go out by email.",
     features: [
@@ -182,8 +186,9 @@ window.PROJECTS = [
     platform: "linux",
     label: "plasma applet",
     year: "2026",
-    color: "#ff8a2a",
-    body: "#1f2630",
+    color: "#f67400",
+    body: "#292c30",
+    theme: { bg: "#1b1e20", surface: "#292c30", text: "#fcfcfc", accent: "#f67400", on: "#1b1e20" },
     tagline: "Claude Code plan limits as two rings on the KDE panel.",
     about: "A KDE Plasma 6 widget that sits in the panel and shows how much of the 5-hour and weekly Claude Code limits are left, with the time until each resets. It refreshes more often while you are actively using Claude and backs off when you are idle.",
     features: [
@@ -221,8 +226,9 @@ window.PROJECTS = [
     platform: "linux",
     label: "linux tool",
     year: "2026",
-    color: "#7ee0b0",
-    body: "#16302a",
+    color: "#3daee9",
+    body: "#232629",
+    theme: { bg: "#1b1e20", surface: "#232629", text: "#fcfcfc", accent: "#3daee9", on: "#0d1a20" },
     tagline: "Zenbook-style edge swipes for Linux touchpads.",
     about: "One small Python process that sleeps until you touch the pad. Slide the left edge for volume, the right edge for brightness of the laptop screen and external monitors (matched in real nits over DDC/CI), and the top edge for the keyboard light.",
     features: [
@@ -261,8 +267,9 @@ window.PROJECTS = [
     label: "mobile app",
     badge: "prototype",
     year: "2026",
-    color: "#ff5a5f",
-    body: "#1c2433",
+    color: "#e53935",
+    body: "#2b1a1a",
+    theme: { bg: "#1c1212", surface: "#2b1a1a", text: "#fbeeee", accent: "#e53935", on: "#ffffff" },
     tagline: "A prototype disaster-prep app I made.",
     about: "A prototype Android app that shows nearby evacuation places on a map and points you to the closest one. Built as a personal project to learn Flutter and maps.",
     featuresLabel: "in the prototype",
@@ -301,8 +308,9 @@ window.PROJECTS = [
     platform: "service",
     label: "repair service",
     year: "since 2026",
-    color: "#58b4ff",
-    body: "#1a2433",
+    color: "#2ec4b6",
+    body: "#172326",
+    theme: { bg: "#0f1719", surface: "#172326", text: "#e8f3f2", accent: "#2ec4b6", on: "#06201d" },
     tagline: "Laptop, PC, tablet and phone repairs around UPLB.",
     about: "I fix devices for students around Elbi: part swaps, upgrades and cleaning. I check the exact model first, help you find the right part, and we test it together before you take it home.",
     featuresLabel: "what I do",

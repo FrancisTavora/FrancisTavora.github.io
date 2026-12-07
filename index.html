@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Silkscreen&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div id="glow" aria-hidden="true"></div>
@@ -34,57 +34,62 @@
   </div>
 </header>
 
-<!-- LIBRARY -->
-<main id="library" aria-label="Projects">
-  <div id="cabinet">
-    <!-- framed photo on its stand, on top of the tower -->
-    <div id="top">
-      <button id="frame" data-open="profile" aria-label="Open Francis's profile" title="view profile">
-        <span class="fr">
-          <span class="fr-leg" aria-hidden="true"></span>
-          <span class="fr-side" aria-hidden="true"></span>
-          <span class="fr-face"><span class="fr-mat"><img src="assets/francis.jpg" alt="Francis Tavora"></span></span>
-        </span>
-        <span class="fr-shadow" aria-hidden="true"></span>
-      </button>
-      <a id="stack" href="https://github.com/FrancisTavora" target="_blank" rel="noopener" title="More on GitHub"><i></i><i></i><i></i><span>more on github ↗</span></a>
+<!-- LIBRARY: profile first, scroll down for the games -->
+<main id="library" aria-label="Francis Tavora">
+  <section id="hero" aria-label="About me">
+    <div class="hero-text">
+      <p class="hello">hi, I'm</p>
+      <h1 id="hName"></h1>
+      <p class="hRole" id="hRole"></p>
+      <p class="hBio" id="hBio"></p>
+      <div class="hOrgs" id="hOrgs"></div>
+      <div class="hAct">
+        <button class="act main" id="toGames"><b>▾</b> see my projects</button>
+        <button class="act" data-open="profile"><b>☺</b> full profile</button>
+        <button class="act" data-open="mail"><b>✉</b> contact</button>
+      </div>
     </div>
-    <div class="board board-top" aria-hidden="true"></div>
+    <button id="pcard" data-open="profile" aria-label="Open my profile">
+      <span class="pc-top"><span><i></i>player 1</span><span id="pcHandle"></span></span>
+      <span class="pc-photo"><img src="assets/francis.jpg" alt="Francis Tavora"></span>
+      <span class="pc-name" id="pcName"></span>
+      <span class="pc-school" id="pcSchool"></span>
+      <span class="pc-stats" id="pcStats"></span>
+    </button>
+    <button class="cue" id="cue" aria-label="Scroll to projects">projects <span>▾</span></button>
+  </section>
 
+  <section id="games" aria-label="Projects">
+    <nav id="shelves" aria-label="Shelves">
+      <button class="key" data-shift="-1" aria-label="Previous shelf">Q</button>
+      <div id="tabs" role="tablist"></div>
+      <button class="key" data-shift="1" aria-label="Next shelf">E</button>
+    </nav>
     <div id="stage">
       <button class="arrow left" data-move="-1" aria-label="Previous project">◂</button>
       <div id="ring"></div>
       <button class="arrow right" data-move="1" aria-label="Next project">▸</button>
       <div id="slot" aria-hidden="true"><span></span></div>
     </div>
-
-    <div class="board board-front">
-      <nav id="shelves" aria-label="Shelves">
-        <button class="key" data-shift="-1" aria-label="Previous shelf">Q</button>
-        <div id="tabs" role="tablist"></div>
-        <button class="key" data-shift="1" aria-label="Next shelf">E</button>
-      </nav>
-    </div>
-  </div>
-
-  <section id="info" aria-live="polite">
-    <p class="meta"><span id="iPlat"></span><span id="iYear"></span><span id="iCount"></span></p>
-    <h1 id="iTitle"></h1>
-    <p id="iTag"></p>
-    <div class="actions">
-      <button id="aOpen" class="act"><b>A</b> open</button>
-      <a id="aSrc" class="act" target="_blank" rel="noopener"><b>B</b> source</a>
-      <a id="aLive" class="act" target="_blank" rel="noopener"><b>Y</b> live</a>
-    </div>
+    <section id="info" aria-live="polite">
+      <p class="meta"><span id="iPlat"></span><span id="iYear"></span><span id="iCount"></span></p>
+      <h2 id="iTitle"></h2>
+      <p id="iTag"></p>
+      <div class="actions">
+        <button id="aOpen" class="act"><b>A</b> open</button>
+        <a id="aSrc" class="act" target="_blank" rel="noopener"><b>B</b> source</a>
+        <a id="aLive" class="act" target="_blank" rel="noopener"><b>Y</b> live</a>
+      </div>
+    </section>
   </section>
-
-  <footer id="sys">
-    <button class="app" data-open="profile"><span class="app-ico">☺</span>profile</button>
-    <button class="app" data-open="mail"><span class="app-ico">✉</span>mail</button>
-    <a class="app" href="https://github.com/FrancisTavora" target="_blank" rel="noopener"><span class="app-ico">⌥</span>github</a>
-    <p class="hints"><span>◂ ▸ choose</span><span>enter open</span><span>▴ ▾ / Q E shelf</span></p>
-  </footer>
 </main>
+
+<footer id="sys">
+  <button class="app" data-open="profile"><span class="app-ico">☺</span>profile</button>
+  <button class="app" data-open="mail"><span class="app-ico">✉</span>mail</button>
+  <a class="app" href="https://github.com/FrancisTavora" target="_blank" rel="noopener"><span class="app-ico">⌥</span>github</a>
+  <p class="hints"><span>◂ ▸ choose</span><span>enter open</span><span>q e shelf</span><span>▴ ▾ scroll</span></p>
+</footer>
 
 <!-- GAME SCREEN (project / profile / mail) -->
 <section id="screen" aria-label="Project" hidden>
@@ -95,7 +100,7 @@
 <canvas id="rift" aria-hidden="true"></canvas>
 <div id="scan" aria-hidden="true"></div>
 
-<script src="projects.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="projects.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
