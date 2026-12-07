@@ -156,7 +156,7 @@ body.inserting :is(#info,#sys,#shelves,.arrow,#bar),body.leaving :is(#hero,#info
 .label{position:absolute;left:var(--lx);right:var(--lx);top:var(--ly);bottom:var(--lb);border-radius:6px;overflow:hidden;
   background:var(--cream);padding:7px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 0 1px #0002,0 1px 0 #ffffff22}
 .label canvas{flex:1;min-height:0;width:100%;image-rendering:pixelated;border-radius:2px}
-.label .lt{font:700 17px/1.05 var(--sans);color:#0f0d14;letter-spacing:.01em;
+.label .lt{font:700 21px/1.05 var(--sans);color:#0f0d14;letter-spacing:.01em;
   display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:2px 2px 1px;
   -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 .label .lt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -342,3 +342,9 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
   .cart{transition-duration:.01s}
   .pulse{animation:none}
 }
+
+/* no CRT scanlines */
+#scan{display:none!important}
+/* project page buttons: equal width, two per row */
+#screen .detail .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#screen .detail .actions .act{justify-content:flex-start}

@@ -24,7 +24,7 @@ $("#sound").onclick = e => {
   soundOn = !soundOn; e.currentTarget.textContent = soundOn ? "♪ on" : "♪ off";
   e.currentTarget.setAttribute("aria-pressed", soundOn); blip(880, .08);
 };
-$("#crt").onclick = e => {
+if ($("#crt")) $("#crt").onclick = e => {
   const on = document.body.classList.toggle("no-crt");
   e.currentTarget.textContent = on ? "crt off" : "crt on"; e.currentTarget.setAttribute("aria-pressed", !on);
 };
@@ -101,7 +101,7 @@ P.forEach(p => {
       <div class="grip"></div>
       <div class="label"><canvas></canvas><div class="lt"><span>${p.title}</span><em>${p.year.slice(-4)}</em></div></div>
       ${p.private ? '<span class="lock">PRIVATE</span>' : ""}
-      <div class="emboss">FT·${p.platform.toUpperCase()}</div>
+      <div class="emboss">${p.label || p.platform}</div>
     </div>
     <div class="f back" data-id="${p.id}.cart — do not remove while on"></div>
     <div class="f left"></div><div class="f right"></div>
