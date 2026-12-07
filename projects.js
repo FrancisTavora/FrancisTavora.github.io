@@ -36,7 +36,7 @@ window.PROFILE = {
     ["side job", "laptop & PC repairs around Elbi"],
   ],
   // your Facebook profile link, e.g. "https://www.facebook.com/yourname" (leave "" to hide the buttons)
-  facebook: "",
+  facebook: "https://www.facebook.com/francis.tavora.10bwwl/",
   links: [
     ["github", "https://github.com/FrancisTavora"],
   ],
