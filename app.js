@@ -1,0 +1,420 @@
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const P = window.PROJECTS, ME = window.PROFILE;
+const root = document.documentElement;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SHELVES = [["all", "all"], ["web", "web"], ["linux", "linux"], ["mobile", "mobile"], ["game", "games"]];
+const PLAT = { web: "web", linux: "linux", mobile: "mobile", game: "game" };
+
+let shelf = "all", list = P.slice(), idx = 0, busy = false, view = "library";
+
+/* ---------------- sound (off by default) ---------------- */
+let ac = null, soundOn = false;
+function blip(f = 660, d = 0.05, type = "square", v = 0.05) {
+  if (!soundOn) return;
+  ac = ac || new AudioContext();
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+}
+$("#sound").onclick = e => {
+  soundOn = !soundOn; e.currentTarget.textContent = soundOn ? "♪ on" : "♪ off";
+  e.currentTarget.setAttribute("aria-pressed", soundOn); blip(880, .08);
+};
+$("#crt").onclick = e => {
+  const on = document.body.classList.toggle("no-crt");
+  e.currentTarget.textContent = on ? "crt off" : "crt on"; e.currentTarget.setAttribute("aria-pressed", !on);
+};
+const tick = () => { const d = new Date(); $("#clock").textContent = d.toTimeString().slice(0, 5); };
+tick(); setInterval(tick, 15000);
+
+/* ---------------- pixel art labels ---------------- */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+function drawArt(cv, p, W = 64, H = 40, s = 2) {
+  cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"), img = x.createImageData(W, H), d = img.data;
+  const top = mix(hex(p.body), [0, 0, 0], .35), bot = mix(hex(p.body), hex(p.color), .55);
+  for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) {
+    const t = y / H + (BAYER[(y % 4) * 4 + (i % 4)] / 16 - .5) * .35;
+    const c = t > .55 ? bot : top, k = (y * W + i) * 4;
+    d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+  }
+  // a few "stars"
+  let seed = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let n = 0; n < W * H / 90; n++) {
+    const k = ((rnd() * H * .6 | 0) * W + (rnd() * W | 0)) * 4; d[k] = d[k + 1] = d[k + 2] = 200;
+  }
+  x.putImageData(img, 0, 0);
+  const pal = { 1: "#efe6d2", 2: p.color, 3: "#1a1720" };
+  const ox = Math.round(W / 2 - 6 * s), oy = Math.round(H / 2 - 6 * s);
+  x.fillStyle = "#00000055"; // shadow
+  p.icon.forEach((row, r) => [...row].forEach((ch, c) => { if (pal[ch]) x.fillRect(ox + c * s + s, oy + r * s + s, s, s); }));
+  p.icon.forEach((row, r) => [...row].forEach((ch, c) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(ox + c * s, oy + r * s, s, s); } }));
+  return cv;
+}
+
+/* ---------------- shelf tabs ---------------- */
+const tabs = $("#tabs");
+SHELVES.forEach(([k, name]) => {
+  const n = k === "all" ? P.length : P.filter(p => p.platform === k).length;
+  if (!n) return;
+  const b = document.createElement("button");
+  b.className = "tab"; b.role = "tab"; b.dataset.k = k; b.textContent = `${name} ${n}`;
+  b.onclick = () => setShelf(k);
+  tabs.append(b);
+});
+function setShelf(k) {
+  if (busy) return;
+  shelf = k;
+  const cur = list[idx];
+  list = k === "all" ? P.slice() : P.filter(p => p.platform === k);
+  idx = Math.max(0, list.indexOf(cur));
+  tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === k));
+  blip(440, .06); layout();
+}
+document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => shiftShelf(+b.dataset.shift));
+function shiftShelf(d) {
+  const ks = [...tabs.children].map(t => t.dataset.k);
+  setShelf(ks[(ks.indexOf(shelf) + d + ks.length) % ks.length]);
+}
+
+/* ---------------- cartridges ---------------- */
+const ring = $("#ring"), carts = new Map();
+P.forEach(p => {
+  const el = document.createElement("div");
+  el.className = `cart ${PLAT[p.platform]}`;
+  el.style.setProperty("--body", p.body);
+  el.innerHTML = `
+    <div class="f front">
+      <div class="grip"></div>
+      <div class="label"><canvas></canvas><div class="lt">${p.title}<em>${p.year}</em></div></div>
+      ${p.private ? '<span class="lock">PRIVATE</span>' : ""}
+      <div class="emboss">FT·${p.platform.toUpperCase()}</div>
+    </div>
+    <div class="f back" data-id="${p.id}.cart — do not remove while on"></div>
+    <div class="f left"></div><div class="f right"></div>
+    <div class="f top"></div><div class="f bottom"></div>`;
+  drawArt(el.querySelector("canvas"), p);
+  el.onclick = () => { const i = list.indexOf(p); if (i === idx) open(p); else select(i); };
+  ring.append(el); carts.set(p, el);
+});
+
+let tilt = { x: 0, y: 0 }, tiltT = { x: 0, y: 0 };
+function baseTransform(o) {
+  const a = Math.abs(o), s = Math.sign(o);
+  const x = s * (a <= 1 ? a * 270 : 270 + (a - 1) * 140);
+  return `translate3d(${x}px,0,${-a * 170 + (a ? 0 : 70)}px) rotateY(${-s * Math.min(a, 2) * 34}deg)`;
+}
+function layout() {
+  P.forEach(p => {
+    const el = carts.get(p), i = list.indexOf(p);
+    el.classList.toggle("far", i < 0 || Math.abs(i - idx) > 3);
+    el.classList.toggle("sel", i === idx);
+    el.style.zIndex = i < 0 ? 0 : 10 - Math.abs(i - idx);
+    if (i >= 0 && i !== idx) el.style.transform = baseTransform(i - idx);
+    if (i < 0) el.style.transform = "translate3d(0,0,-900px)";
+  });
+  const p = list[idx]; if (!p) return;
+  root.style.setProperty("--accent", p.color);
+  $("#iPlat").textContent = p.platform;
+  $("#iYear").textContent = p.year;
+  $("#iCount").textContent = `${idx + 1} / ${list.length}`;
+  $("#iTitle").textContent = p.title;
+  $("#iTag").textContent = p.tagline;
+  link($("#aSrc"), p.source); link($("#aLive"), p.live);
+}
+function link(a, href) {
+  if (href) { a.href = href; a.removeAttribute("aria-disabled"); a.tabIndex = 0; }
+  else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); a.tabIndex = -1; }
+}
+function select(i) {
+  if (busy || !list.length) return;
+  idx = (i + list.length) % list.length; blip(520 + idx * 40, .04); layout();
+}
+// selected cart floats and follows the pointer
+let t0 = performance.now();
+(function loop(t) {
+  tilt.x += (tiltT.x - tilt.x) * .08; tilt.y += (tiltT.y - tilt.y) * .08;
+  const p = list[idx], el = p && carts.get(p);
+  if (el && !busy && view === "library") {
+    const k = reduce ? 0 : 1, s = (t - t0) / 1000;
+    el.style.transition = "transform .1s linear";
+    el.style.transform = `translate3d(0,${Math.sin(s * 1.6) * 6 * k}px,70px) rotateY(${tilt.x * 28 + Math.sin(s * .7) * 8 * k}deg) rotateX(${-tilt.y * 16 + 4}deg)`;
+    clearTimeout(el._tt); el._tt = setTimeout(() => el.style.transition = "", 120);
+  }
+  requestAnimationFrame(loop);
+})(t0);
+addEventListener("pointermove", e => { tiltT.x = e.clientX / innerWidth - .5; tiltT.y = e.clientY / innerHeight - .5; });
+
+document.querySelectorAll("[data-move]").forEach(b => b.onclick = () => select(idx + +b.dataset.move));
+$("#aOpen").onclick = () => open(list[idx]);
+
+// wheel + swipe on the stage
+let wheelLock = 0;
+$("#stage").addEventListener("wheel", e => {
+  e.preventDefault(); const now = Date.now(); if (now - wheelLock < 220) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (Math.abs(d) > 8) { wheelLock = now; select(idx + Math.sign(d)); }
+}, { passive: false });
+let sx = null;
+$("#stage").addEventListener("pointerdown", e => sx = e.clientX);
+addEventListener("pointerup", e => {
+  if (sx === null) return; const dx = e.clientX - sx; sx = null;
+  if (Math.abs(dx) > 40) select(idx - Math.sign(dx));
+});
+
+/* ---------------- pixel rift transition ---------------- */
+const rc = $("#rift"), rx = rc.getContext("2d");
+function rift(color, onMid) {
+  return new Promise(res => {
+    if (reduce) { onMid(); return res(); }
+    const C = innerWidth < 700 ? 16 : 22;
+    const cols = Math.ceil(innerWidth / C), rows = Math.ceil(innerHeight / C);
+    rc.width = cols * C; rc.height = rows * C;
+    const pal = ["#0d0c12", color, "#efe6d2", "#1a1720", color];
+    const cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+      cells.push({ c, r, k: Math.random() * .7 + (1 - Math.abs(c / cols - .5) * 2) * .3, col: pal[Math.random() * pal.length | 0] });
+    cells.sort((a, b) => b.k - a.k);
+    const bands = Array.from({ length: rows }, () => (Math.random() - .5));
+    const T = 950, start = performance.now(); let mid = false;
+    (function f(now) {
+      const t = Math.min(1, (now - start) / T);
+      const fill = t < .45 ? t / .45 : t < .55 ? 1 : 1 - (t - .55) / .45;
+      if (!mid && t >= .5) { mid = true; onMid(); }
+      rx.clearRect(0, 0, rc.width, rc.height);
+      const n = Math.floor(cells.length * Math.min(1, fill));
+      const tear = Math.sin(t * Math.PI) * C * 3;
+      for (let pass = 0; pass < 3; pass++) {
+        rx.globalCompositeOperation = pass ? "screen" : "source-over";
+        rx.globalAlpha = pass ? .55 : 1;
+        for (let i = 0; i < n; i++) {
+          const q = cells[i], off = bands[q.r] * tear + (pass === 1 ? -6 : pass === 2 ? 6 : 0);
+          rx.fillStyle = pass === 1 ? "#ff2a55" : pass === 2 ? "#28e0ff" : q.col;
+          rx.fillRect(q.c * C + off, q.r * C, C, C);
+        }
+        if (fill < .02) break;
+      }
+      rx.globalCompositeOperation = "source-over"; rx.globalAlpha = 1;
+      if (t < 1) requestAnimationFrame(f); else { rx.clearRect(0, 0, rc.width, rc.height); res(); }
+    })(start);
+  });
+}
+
+/* ---------------- game screen ---------------- */
+const screen = $("#screen"), body = $("#screenBody");
+async function open(p, fromHash) {
+  if (busy || !p) return; busy = true;
+  blip(330, .08); setTimeout(() => blip(990, .12, "square"), 120);
+  const el = carts.get(p);
+  if (!fromHash && view === "library" && !reduce) {
+    document.body.classList.add("inserting");
+    el.style.transition = "transform .25s ease-out";
+    el.style.transform = "translate3d(0,-50px,90px) rotateX(0deg)";
+    await wait(250);
+    el.style.transition = "transform .35s cubic-bezier(.6,0,.9,.4)";
+    el.style.transform = "translate3d(0,340px,40px) rotateX(-8deg)";
+    await wait(300);
+  }
+  root.style.setProperty("--accent", p.color);
+  await rift(p.color, () => { renderProject(p); show("screen"); });
+  document.body.classList.remove("inserting");
+  history.replaceState(null, "", `#/p/${p.id}`);
+  busy = false;
+}
+function show(v) {
+  view = v === "screen" ? "screen" : "library";
+  screen.hidden = view !== "screen"; $("#library").hidden = view === "screen";
+  if (view === "screen") { screen.scrollTop = 0;}
+}
+async function back() {
+  if (busy || view !== "screen") return; busy = true; blip(300, .08);
+  const p = list[idx];
+  await rift(p ? p.color : "#e8c46a", () => { show("library"); layout(); });
+  history.replaceState(null, "", location.pathname);
+  busy = false;
+}
+$("#back").onclick = back;
+
+function renderProject(p) {
+  const i = P.indexOf(p);
+  if (!list.includes(p)) { shelf = "all"; list = P.slice(); tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === "all")); }
+  idx = list.indexOf(p);
+  const btn = (href, k, label) => href ? `<a class="act" href="${href}" target="_blank" rel="noopener"><b>${k}</b> ${label}</a>` : "";
+  body.innerHTML = `
+    <div>
+      <div class="crt"><div class="crt-in"><canvas></canvas></div></div>
+      <div class="crt-cap"><span><i></i>${p.id}.cart</span><span>${p.image ? "screen capture" : p.private ? "private build" : "no capture yet"}</span></div>
+    </div>
+    <div class="detail">
+      <p class="meta" style="justify-content:flex-start"><span>${p.platform}</span><span>${p.year}</span>${p.wip ? "<span>in progress</span>" : ""}</p>
+      <h2>${p.title}</h2>
+      <p class="tl">${p.tagline}</p>
+      <p class="about">${p.about}</p>
+      <h3>features</h3><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
+      <h3>built with</h3><div class="chips">${p.stack.map(s => `<span class="chip">${s}</span>`).join("")}</div>
+      <div class="actions">${btn(p.live, "Y", "play live")}${btn(p.source, "B", "source")}</div>
+      ${p.private ? `<p class="note">Source is private for now.</p>` : ""}
+    </div>
+    <nav class="navp">
+      <button data-go="${(i - 1 + P.length) % P.length}">◂ ${P[(i - 1 + P.length) % P.length].title}</button>
+      <button data-go="${(i + 1) % P.length}">${P[(i + 1) % P.length].title} ▸</button>
+    </nav>`;
+  body.querySelectorAll("[data-go]").forEach(b => b.onclick = () => swapTo(P[+b.dataset.go]));
+  const cv = body.querySelector(".crt-in canvas");
+  if (p.image) pixelReveal(cv, p.image, p); else drawArt(cv, p, 96, 60, 3);
+}
+async function swapTo(p) {
+  if (busy) return; busy = true; blip(600, .05);
+  await rift(p.color, () => { root.style.setProperty("--accent", p.color); renderProject(p); screen.scrollTop = 0; });
+  history.replaceState(null, "", `#/p/${p.id}`); busy = false;
+}
+// image loads blocky, then sharpens
+function pixelReveal(cv, src, p) {
+  drawArt(cv, p, 96, 60, 3);
+  const img = new Image(); img.src = src;
+  img.onload = () => {
+    const steps = reduce ? [0] : [6, 12, 24, 48, 96, 0]; let s = 0;
+    const W = 960, H = 600; cv.width = W; cv.height = H;
+    const x = cv.getContext("2d"), tmp = document.createElement("canvas"), tx = tmp.getContext("2d");
+    const sc = Math.max(W / img.width, H / img.height), dw = img.width * sc, dh = img.height * sc;
+    (function step() {
+      const n = steps[s++];
+      x.imageSmoothingEnabled = !n;
+      if (n) {
+        tmp.width = n; tmp.height = Math.round(n * H / W);
+        tx.drawImage(img, (tmp.width - dw * n / W) / 2, (tmp.height - dh * n / W) / 2, dw * n / W, dh * n / W);
+        x.drawImage(tmp, 0, 0, W, H);
+      } else x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      if (s < steps.length) setTimeout(step, 85);
+    })();
+  };
+}
+
+/* ---------------- profile + mail ---------------- */
+async function openApp(kind) {
+  if (busy) return; busy = true; blip(700, .06);
+  await rift("#efe6d2", () => {
+    root.style.setProperty("--accent", "#e8c46a");
+    if (kind === "profile") body.innerHTML = `
+      <div><div class="crt"><div class="crt-in"><canvas></canvas></div></div>
+      <div class="crt-cap"><span><i></i>player 1</span><span>${ME.handle}</span></div></div>
+      <div class="detail">
+        <p class="meta" style="justify-content:flex-start"><span>profile</span><span>${ME.role}</span></p>
+        <h2>${ME.name}</h2>
+        <p class="about">${ME.bio}</p>
+        <h3>stats</h3><ul>${ME.facts.map(([k, v]) => `<li><span class="dim">${k} /</span> ${v}</li>`).join("")}
+          <li><span class="dim">carts on shelf /</span> ${P.length}</li></ul>
+        <div class="actions">${ME.links.map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("")}</div>
+      </div>`;
+    else body.innerHTML = `
+      <div class="detail" style="grid-column:1/-1;max-width:640px">
+        <p class="meta" style="justify-content:flex-start"><span>mail</span></p>
+        <h2>Say hi.</h2>
+        <p class="about">Open to internships, freelance sites and hackathon teams.</p>
+        <div class="actions">${ME.links.map(([k, h]) => `<a class="act" href="${h}" target="_blank" rel="noopener"><b>↗</b> ${k}</a>`).join("")}</div>
+        <p class="note">Draft: add your email / socials in projects.js → PROFILE.links.</p>
+      </div>`;
+    const cv = body.querySelector("canvas");
+    if (cv) drawArt(cv, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: [
+      "............", "....1111....", "...111111...", "...131131...", "...111111...", "....1221....",
+      "....1111....", "..22222222..", ".2222222222.", ".2222222222.", ".2222222222.", "............"] }, 96, 60, 3);
+    show("screen");
+  });
+  history.replaceState(null, "", `#/${kind}`);
+  busy = false;
+}
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openApp(b.dataset.open));
+
+/* ---------------- keyboard ---------------- */
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (!$("#boot").classList.contains("gone")) { if (k === "enter" || k === " " || k === "a") { e.preventDefault(); startGame(); } return; }
+  if (view === "screen") { if (k === "escape" || k === "b" || k === "backspace") { e.preventDefault(); back(); } return; }
+  if (k === "arrowright") select(idx + 1);
+  else if (k === "arrowleft") select(idx - 1);
+  else if (k === "enter" || k === "a") { if (document.activeElement.closest?.("#library button, #library a") && k === "enter") return; open(list[idx]); }
+  else if (k === "q") shiftShelf(-1);
+  else if (k === "e") shiftShelf(1);
+  else if (k === "b" && list[idx].source) window.open(list[idx].source, "_blank", "noopener");
+  else if (k === "y" && list[idx].live) window.open(list[idx].live, "_blank", "noopener");
+});
+
+/* ---------------- boot screen ---------------- */
+const boot = $("#boot"), bc = $("#bootCanvas"), bx = bc.getContext("2d");
+let booting = true;
+async function runBoot() {
+  try { await document.fonts.load('40px "Silkscreen"'); } catch {}
+  const DPR = Math.min(2, devicePixelRatio || 1);
+  bc.width = innerWidth * DPR; bc.height = innerHeight * DPR;
+  const W = bc.width, H = bc.height;
+  // rasterise the name into blocks
+  const word = "FERIN", tw = 5 * 8, th = 10;
+  const o = document.createElement("canvas"); o.width = tw * 2; o.height = th * 2;
+  const ox = o.getContext("2d"); ox.fillStyle = "#fff"; ox.font = '16px "Silkscreen"'; ox.textBaseline = "top";
+  const m = ox.measureText(word).width; ox.fillText(word, (o.width - m) / 2, 2);
+  const data = ox.getImageData(0, 0, o.width, o.height).data;
+  const S = Math.floor(Math.min(W * .8 / o.width, H * .28 / o.height));
+  const bx0 = (W - o.width * S) / 2, by0 = H * .38 - o.height * S / 2;
+  const blocks = [];
+  for (let y = 0; y < o.height; y++) for (let x = 0; x < o.width; x++)
+    if (data[(y * o.width + x) * 4 + 3] > 128) {
+      const a = Math.random() * Math.PI * 2, r = Math.max(W, H) * (.6 + Math.random() * .5);
+      blocks.push({ tx: bx0 + x * S, ty: by0 + y * S, sx: W / 2 + Math.cos(a) * r, sy: H / 2 + Math.sin(a) * r, d: Math.random() * 500 });
+    }
+  const stars = Array.from({ length: 180 }, () => ({ a: Math.random() * 6.283, r: Math.random() * W, v: 2 + Math.random() * 6 }));
+  const start = performance.now();
+  (function f(now) {
+    if (!booting) return;
+    const t = now - start;
+    bx.fillStyle = "rgba(13,12,18,.35)"; bx.fillRect(0, 0, W, H);
+    // warp streaks (a nod to the YSES site)
+    bx.strokeStyle = "#9fb4d855"; bx.lineWidth = DPR;
+    const warp = Math.max(0, 1 - t / 1800);
+    stars.forEach(s => {
+      s.r += s.v * (1 + warp * 8); if (s.r > Math.max(W, H)) s.r = 0;
+      const x = W / 2 + Math.cos(s.a) * s.r, y = H / 2 + Math.sin(s.a) * s.r, l = 4 + warp * 40;
+      bx.beginPath(); bx.moveTo(x, y); bx.lineTo(x - Math.cos(s.a) * l, y - Math.sin(s.a) * l); bx.stroke();
+    });
+    const glitch = t > 1600 && Math.random() < .06;
+    blocks.forEach(b => {
+      const k = reduce ? 1 : Math.min(1, Math.max(0, (t - b.d) / 1100)), e = 1 - Math.pow(1 - k, 4);
+      let x = b.sx + (b.tx - b.sx) * e, y = b.sy + (b.ty - b.sy) * e;
+      if (glitch && Math.floor(b.ty / S) % 3 === 0) x += (Math.random() - .5) * S * 4;
+      bx.fillStyle = k < 1 ? "#e8c46a" : "#efe6d2";
+      bx.fillRect(x, y, S - DPR, S - DPR);
+      if (glitch) { bx.fillStyle = "#ff2a5566"; bx.fillRect(x - S * .4, y, S, S); bx.fillStyle = "#28e0ff66"; bx.fillRect(x + S * .4, y, S, S); }
+    });
+    requestAnimationFrame(f);
+  })(start);
+}
+async function startGame() {
+  if (boot.classList.contains("gone") || busy) return;
+  busy = true; blip(523, .08); setTimeout(() => blip(784, .14), 90);
+  sessionStorage.setItem("booted", "1");
+  await rift("#e8c46a", () => { boot.classList.add("gone"); booting = false; });
+  busy = false; route();
+}
+boot.onclick = startGame;
+
+/* ---------------- routing ---------------- */
+function route() {
+  const h = location.hash;
+  const m = h.match(/^#\/p\/(.+)$/);
+  if (m) { const p = P.find(q => q.id === m[1]); if (p) return open(p, true); }
+  if (h === "#/profile" || h === "#/mail") return openApp(h.slice(2));
+}
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+addEventListener("hashchange", () => { if (location.hash) route(); else if (view === "screen") back(); });
+setShelf("all"); layout();
+if (sessionStorage.getItem("booted") || location.hash) { boot.classList.add("gone"); booting = false; route(); }
+else runBoot();
+})();
