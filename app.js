@@ -87,19 +87,27 @@ function shiftShelf(d) {
 const ring = $("#ring"), carts = new Map();
 P.forEach(p => {
   const el = document.createElement("div");
-  el.className = `cart ${PLAT[p.platform]}`;
+  el.className = `cart case ${PLAT[p.platform]}`;
   el.style.setProperty("--body", p.body);
+  const cover = p.images && p.images.length ? `<img src="${p.images[0][0]}" alt="" decoding="async">` : `<canvas></canvas>`;
   el.innerHTML = `<div class="box">
-    <div class="f front">
-      <div class="grip"></div>
-      <div class="label"><canvas></canvas><div class="lt"><span>${p.title}</span><em>${p.year.slice(-4)}</em></div></div>
-      ${p.private ? '<span class="lock">PRIVATE</span>' : ""}
-      <div class="emboss">FT·${p.platform.toUpperCase()}</div>
+    <div class="f inside"><div class="tray"></div></div>
+    <div class="disc"><canvas></canvas><i></i></div>
+    <div class="cover">
+      <div class="cv cv-front">
+        <div class="band"><b>FERIN</b><span>${p.platform === "service" ? "repairs" : p.platform}</span></div>
+        <div class="art">${cover}</div>
+        <div class="ttl"><span>${p.title}</span><em>${p.label || p.platform}</em></div>
+        <div class="rate"><b>FT</b><small>${p.year.slice(-4)}</small></div>
+      </div>
+      <div class="cv cv-in"></div>
     </div>
-    <div class="f back" data-id="${p.id}.cart — do not remove while on"></div>
-    <div class="f left"></div><div class="f right"></div>
+    <div class="f back"></div>
+    <div class="f left spine"><div class="sp-band"></div><span>${p.title}</span><em>FT</em></div>
+    <div class="f right"></div>
     <div class="f top"></div><div class="f bottom"></div></div>`;
-  drawArt(el.querySelector("canvas"), p);
+  const cc = el.querySelector(".art canvas"); if (cc) drawArt(cc, p, 48, 60, 2);
+  drawArt(el.querySelector(".disc canvas"), p, 40, 40, 2);
   el.onclick = () => { const i = list.indexOf(p); if (i === idx) open(p); else select(i); };
   ring.append(el); carts.set(p, el);
 });
@@ -113,7 +121,7 @@ function wrapOff(i) {
 }
 function baseTransform(o) {
   const a = Math.abs(o), s = Math.sign(o);
-  const x = s * (a <= 1 ? a * 350 : 350 + (a - 1) * 210);
+  const x = s * (a <= 1 ? a * 310 : 310 + (a - 1) * 190);
   const sc = 1 - Math.min(a, 3) * .1;
   return `translate3d(${x}px,0,${a ? -a * 170 : 80}px) rotateY(${-s * Math.min(a, 2) * 28}deg) scale(${sc})`;
 }
@@ -224,25 +232,29 @@ async function open(p, fromHash) {
   blip(520, .05);
   const el = carts.get(p);
   if (!fromHash && view === "library" && !reduce) {
-    // 1) everything else fades back, the slot rises out of the shelf floor
+    // 1) everything else fades back, the disc slot rises out of the shelf floor
     document.body.classList.add("inserting");
     carts.forEach(c => { if (c !== el) { c.style.setProperty("--dim", ".12"); c.style.setProperty("--blur", "6px"); } });
-    const box = el.firstElementChild, H = el.offsetHeight;
+    const box = el.firstElementChild, cov = el.querySelector(".cover"), disc = el.querySelector(".disc"), H = el.offsetHeight;
     box.style.transition = "transform .16s ease-out"; box.style.transform = "";
-    // 2) anticipation: a quick lift, straightened up
-    el.style.transition = "transform .17s cubic-bezier(.2,.8,.3,1)";
-    el.style.transform = "translate3d(0,-34px,120px) scale(1.04)";
-    await wait(170);
-    // 3) drop: accelerates like it is falling into the slot
-    el.style.transition = "transform .2s cubic-bezier(.6,0,.95,.5)";
-    el.style.transform = `translate3d(0,${H * .46}px,80px) scale(1)`;
-    await wait(200);
-    // 4) impact: click, flash, a little settle and shake
+    // 2) lift a little and swing the case open
+    el.style.transition = "transform .22s cubic-bezier(.2,.8,.3,1)";
+    el.style.transform = "translate3d(0,-26px,110px) scale(1.03)";
+    blip(900, .03, "square", .03);
+    cov.style.transition = "transform .26s cubic-bezier(.3,.9,.4,1)";
+    cov.style.transform = "rotateY(-145deg)";
+    await wait(230);
+    // 3) the disc pops out, spinning, and drops into the slot
+    disc.style.transition = "transform .12s ease-out";
+    disc.style.transform = "translate3d(0,-10px,26px) rotate(90deg)";
+    await wait(110);
+    disc.style.transition = "transform .24s cubic-bezier(.55,0,.9,.45)";
+    disc.style.transform = `translate3d(0,${H * .95}px,26px) rotate(400deg)`;
+    await wait(230);
+    // 4) it clicks in: sound, slot light, a tiny jolt
     blip(140, .09, "triangle", .12); blip(1700, .03, "square", .04);
     document.body.classList.add("clicked");
-    el.style.transition = "transform .11s cubic-bezier(.3,1.6,.5,1)";
-    el.style.transform = `translate3d(0,${H * .43}px,80px) scale(1.01,.99)`;
-    await wait(150);
+    await wait(140);
   }
   root.style.setProperty("--accent", p.color);
   await rift(p.color, () => { renderProject(p); show("screen"); document.body.classList.remove("inserting", "clicked"); });
@@ -257,7 +269,7 @@ function show(v) {
 async function back() {
   if (busy || view !== "screen") return; busy = true; blip(300, .08);
   const p = list[idx];
-  await rift(p ? p.color : "#e8c46a", () => { carts.forEach(el => { el.style.transition = ""; el.firstElementChild.style.transition = ""; }); show("library"); fitRing(); layout(); });
+  await rift(p ? p.color : "#e8c46a", () => { carts.forEach(el => { el.style.transition = ""; el.firstElementChild.style.transition = ""; el.querySelectorAll(".cover,.disc").forEach(n => { n.style.transition = "none"; n.style.transform = ""; }); }); show("library"); fitRing(); layout(); });
   history.replaceState(null, "", location.pathname);
   busy = false;
 }
@@ -424,14 +436,27 @@ async function openApp(kind) {
 document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openApp(b.dataset.open));
 
 /* ---------------- keyboard ---------------- */
+document.addEventListener("pointerup", e => { const b = e.target.closest?.("#stage button, #shelves button"); if (b) b.blur(); });
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (!$("#boot").classList.contains("gone")) { if (k === "enter" || k === " " || k === "a") { e.preventDefault(); startGame(); } return; }
-  if (view === "screen") { if (k === "escape" || k === "b" || k === "backspace") { e.preventDefault(); back(); } return; }
-  if (k === "arrowright") select(idx + 1);
-  else if (k === "arrowleft") select(idx - 1);
-  else if (k === "enter" || k === "a") { if (document.activeElement.closest?.("#library button, #library a") && k === "enter") return; open(list[idx]); }
+  if (view === "screen") {
+    if (k === "escape" || k === "b" || k === "backspace") { e.preventDefault(); back(); }
+    else if (k === "arrowright" || k === "arrowleft") { const kn = $(`.knob[data-d="${k === "arrowright" ? 1 : -1}"]`); if (kn && !kn.disabled) { e.preventDefault(); kn.click(); } }
+    return;
+  }
+  if (busy) return;
+  if (k === "arrowright") { e.preventDefault(); select(idx + 1); }
+  else if (k === "arrowleft") { e.preventDefault(); select(idx - 1); }
+  else if (k === "arrowup") { e.preventDefault(); shiftShelf(-1); }
+  else if (k === "arrowdown") { e.preventDefault(); shiftShelf(1); }
+  else if (k === "enter" || k === "a" || k === " ") {
+    const f = document.activeElement;
+    // let Enter press a focused link or a non-shelf button (profile, mail, source...) like normal
+    if (k !== "a" && f && f !== document.body && f.matches("a, button") && !f.closest("#stage, #shelves, .cart")) return;
+    e.preventDefault(); open(list[idx]);
+  }
   else if (k === "q") shiftShelf(-1);
   else if (k === "e") shiftShelf(1);
   else if (k === "b" && list[idx].source) window.open(list[idx].source, "_blank", "noopener");
@@ -452,7 +477,7 @@ async function runBoot() {
   const ox = o.getContext("2d"); ox.fillStyle = "#fff"; ox.font = '16px "Silkscreen"'; ox.textBaseline = "top";
   const m = ox.measureText(word).width; ox.fillText(word, (o.width - m) / 2, 2);
   const data = ox.getImageData(0, 0, o.width, o.height).data;
-  const S = Math.floor(Math.min(W * .8 / o.width, H * .28 / o.height));
+  const S = Math.floor(Math.min(W * .7 / o.width, H * .24 / o.height));
   const bx0 = (W - o.width * S) / 2, by0 = H * .38 - o.height * S / 2;
   const blocks = [];
   for (let y = 0; y < o.height; y++) for (let x = 0; x < o.width; x++)
@@ -474,14 +499,13 @@ async function runBoot() {
       const x = W / 2 + Math.cos(s.a) * s.r, y = H / 2 + Math.sin(s.a) * s.r, l = 4 + warp * 40;
       bx.beginPath(); bx.moveTo(x, y); bx.lineTo(x - Math.cos(s.a) * l, y - Math.sin(s.a) * l); bx.stroke();
     });
-    const glitch = t > 1600 && Math.random() < .06;
+    const sweep = t > 1500 ? ((t - 1500) % 3200) / 3200 * W * 1.6 - W * .3 : -1e9;
     blocks.forEach(b => {
       const k = reduce ? 1 : Math.min(1, Math.max(0, (t - b.d) / 1100)), e = 1 - Math.pow(1 - k, 4);
       let x = b.sx + (b.tx - b.sx) * e, y = b.sy + (b.ty - b.sy) * e;
-      if (glitch && Math.floor(b.ty / S) % 3 === 0) x += (Math.random() - .5) * S * 4;
-      bx.fillStyle = k < 1 ? "#e8c46a" : "#efe6d2";
+      const near = Math.max(0, 1 - Math.abs(x + (y - by0) * .5 - sweep) / (S * 6));
+      bx.fillStyle = k < 1 ? "#e8c46a" : near > 0 ? `rgb(${239 + 16 * near | 0},${230 + 22 * near | 0},${210 + 30 * near | 0})` : "#efe6d2";
       bx.fillRect(x, y, S - DPR, S - DPR);
-      if (glitch) { bx.fillStyle = "#ff2a5566"; bx.fillRect(x - S * .4, y, S, S); bx.fillStyle = "#28e0ff66"; bx.fillRect(x + S * .4, y, S, S); }
     });
     requestAnimationFrame(f);
   })(start);
@@ -507,7 +531,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 addEventListener("hashchange", () => { if (location.hash) route(); else if (view === "screen") back(); });
 function fitRing() {
   const st = $("#stage"), h = st.clientHeight, w = st.clientWidth;
-  const sc = Math.max(.55, Math.min(1.3, h / 400, w / 900));
+  const sc = Math.max(.4, Math.min(1.25, (h - 20) / 390, w / (w < 600 ? 500 : 820)));
   $("#ring").style.setProperty("--fit", sc);
 }
 addEventListener("resize", fitRing); fitRing();

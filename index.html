@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Silkscreen&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="glow" aria-hidden="true"></div>
@@ -18,8 +18,8 @@
 <section id="boot" aria-label="Start screen">
   <canvas id="bootCanvas"></canvas>
   <div class="boot-ui">
-    <p class="boot-sub">student / software dev</p>
-    <button id="start" class="blink">press start</button>
+    <p class="boot-sub">Francis Tavora · student / software dev</p>
+    <button id="start"><span class="pulse">▶ press start</span></button>
   </div>
 </section>
 
@@ -37,14 +37,17 @@
 <!-- LIBRARY -->
 <main id="library" aria-label="Projects">
   <div id="cabinet">
-    <!-- framed photo standing on top of the shelf -->
+    <!-- framed photo on its stand, on top of the tower -->
     <div id="top">
-      <button id="frame" data-open="profile" aria-label="Open Francis's profile">
-        <span class="frame-wood"><span class="frame-mat"><img src="assets/francis.jpg" alt="Francis Tavora"></span></span>
+      <button id="frame" data-open="profile" aria-label="Open Francis's profile" title="view profile">
+        <span class="fr">
+          <span class="fr-leg" aria-hidden="true"></span>
+          <span class="fr-side" aria-hidden="true"></span>
+          <span class="fr-face"><span class="fr-mat"><img src="assets/francis.jpg" alt="Francis Tavora"></span></span>
+        </span>
+        <span class="fr-shadow" aria-hidden="true"></span>
       </button>
-      <button class="plaque" data-open="profile">
-        <b>Francis Tavora</b><span>student / software dev · UPLB</span><em>view profile ▸</em>
-      </button>
+      <a id="stack" href="https://github.com/FrancisTavora" target="_blank" rel="noopener" title="More on GitHub"><i></i><i></i><i></i><span>more on github ↗</span></a>
     </div>
     <div class="board board-top" aria-hidden="true"></div>
 
@@ -79,7 +82,7 @@
     <button class="app" data-open="profile"><span class="app-ico">☺</span>profile</button>
     <button class="app" data-open="mail"><span class="app-ico">✉</span>mail</button>
     <a class="app" href="https://github.com/FrancisTavora" target="_blank" rel="noopener"><span class="app-ico">⌥</span>github</a>
-    <p class="hints"><span>◂ ▸ choose</span><span>A / enter open</span><span>Q E shelf</span></p>
+    <p class="hints"><span>◂ ▸ choose</span><span>enter open</span><span>▴ ▾ / Q E shelf</span></p>
   </footer>
 </main>
 
@@ -92,7 +95,7 @@
 <canvas id="rift" aria-hidden="true"></canvas>
 <div id="scan" aria-hidden="true"></div>
 
-<script src="projects.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="projects.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
