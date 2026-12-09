@@ -90,9 +90,9 @@ body.at-games .cue{opacity:0}
 /* games */
 #games{display:flex;flex-direction:column;align-items:center;padding:64px 0 76px;height:100vh;height:100dvh}
 #stage{position:relative;width:100%;flex:1 1 auto;min-height:220px;perspective:1500px;perspective-origin:50% 55%;touch-action:pan-y;user-select:none;overflow:hidden}
-#ring{position:absolute;left:50%;bottom:30px;transform-style:preserve-3d;transform:scale(var(--fit,1));transform-origin:0 0;z-index:1}
+#ring{position:absolute;left:50%;bottom:var(--floor,30px);transform-style:preserve-3d;transform:scale(var(--fit,1));transform-origin:0 0;z-index:1;transition:transform .3s,bottom .3s}
 /* soft floor glow under the carts */
-#stage::after{content:"";position:absolute;left:15%;right:15%;bottom:6px;height:60px;border-radius:50%;
+#stage::after{content:"";position:absolute;left:15%;right:15%;bottom:calc(var(--floor,30px) - 24px);height:60px;border-radius:50%;
   background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 30%,transparent),transparent);pointer-events:none}
 .arrow{position:absolute;top:50%;translate:0 -50%;z-index:5;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;
   font:28px var(--pix);color:var(--cream);background:#0d0c12b3;border:2px solid #ffffff26;backdrop-filter:blur(4px);transition:.15s}
@@ -193,7 +193,8 @@ body.inserting :is(#info,#sys,#shelves,.arrow,#bar),body.leaving :is(#hero,#info
 .act b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--cream);color:var(--ink);font:12px var(--pix)}
 #aOpen{background:var(--accent);color:var(--pon);border-color:var(--accent)}
 #aOpen b{background:var(--pon);color:var(--accent)}
-.act[aria-disabled=true]{opacity:.3;pointer-events:none}
+/* a project without a source or live link just has fewer buttons (a faded one read as broken and sat under the footer on phones) */
+.act[aria-disabled=true]{display:none}
 
 body.on-screen #sys{display:none}
 /* ---------- system row: pinned to the bottom so the corners are always visible ---------- */
@@ -370,6 +371,22 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
 .hi-go{margin-top:auto;font:14px var(--pix);letter-spacing:.12em;text-transform:uppercase;color:var(--p4)}
 .hi-more{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
 @media (max-width:700px){.hi-grid{grid-template-columns:1fr}.hi-card{padding:16px}}
+
+/* touch screens: Q/E keys mean nothing, shelf tabs in one swipeable row, 44 px tap targets */
+@media (pointer:coarse){
+  #shelves .key{display:none}
+  #shelves{padding:4px 0;width:100%}
+  #tabs{flex:1 1 auto;min-width:0;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 16px}
+  #tabs::-webkit-scrollbar{display:none}
+  #tabs .tab:first-child{margin-left:auto} #tabs .tab:last-child{margin-right:auto}
+  .tab{flex:none;min-height:44px}
+  .act{min-height:44px}
+}
+/* short phone screens: smaller project title so the buttons stay clear of the bottom row */
+@media (max-height:700px){
+  #iTitle{font-size:40px}
+  #games{padding-top:56px}
+}
 
 /* phones / touch: lighter effects */
 .lite .arrow,.lite .knob{backdrop-filter:none}

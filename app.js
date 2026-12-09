@@ -583,8 +583,11 @@ function fitRing() {
   const st = $("#stage"), h = st.clientHeight, w = st.clientWidth;
   const sc = Math.max(.45, Math.min(1.3, (h - 30) / 360, w / (w < 600 ? 520 : 900)));
   $("#ring").style.setProperty("--fit", sc);
+  // tall phone screens: when the carts are width-limited, centre them in the stage instead of leaving a gap above
+  st.style.setProperty("--floor", `${Math.max(30, Math.round((h - 380 * sc) / 2))}px`);
 }
-addEventListener("resize", fitRing); fitRing();
+// the stage height also changes when a longer tagline wraps, not only on resize
+new ResizeObserver(fitRing).observe($("#stage")); fitRing();
 setShelf("all"); layout();
 if (sessionStorage.getItem("booted") || location.hash) { boot.classList.add("gone"); booting = false; route(); }
 else runBoot();
