@@ -379,16 +379,19 @@ function channel(n) {
 }
 // smaller copies of the project pictures (made once, see assets/sm and assets/thumbs):
 // 800 px for phones, 240 px for the gallery thumbs; the 1600 px original only where it is shown big
-const sized = (src, dir) => /^assets\/.+\.jpg$/.test(src) && !src.includes("francis") ? src.replace(/^assets\//, `assets/${dir}/`).replace(/\.jpg$/, ".webp") : src;
+const sized = (src, dir) => /^assets\/.+\.jpg$/.test(src) && src !== ME.photo ? src.replace(/^assets\//, `assets/${dir}/`).replace(/\.jpg$/, ".webp") : src;
 // image comes in slightly soft-blocky for a moment, then sharp
 function pixelReveal(cv, src, p, keep) {
   if (!keep) drawArt(cv, p, 96, 60, 3);
   // wait one frame: on a page change this runs before the screen is shown, and the size pick below needs layout
+  cv._want = src; // when pictures are switched fast, only the last one asked for gets drawn
   requestAnimationFrame(() => {
+  if (cv._want !== src) return;
   const img = new Image();
   img.src = cv.clientWidth * Math.min(devicePixelRatio || 1, 2) <= 820 ? sized(src, "sm") : src;
   img.onerror = () => { if (img.src.includes("/sm/")) { img.onerror = null; img.src = src; } };
   img.onload = () => {
+    if (cv._want !== src) return;
     const steps = reduce ? [0] : [40, 90, 200, 0]; let s = 0;
     const sq = !!cv.closest(".portrait"), dpr = Math.min(devicePixelRatio || 1, 2);
     const W = Math.round(Math.max(cv.clientWidth, 300) * dpr), H = Math.round(W * (sq ? 1 : cv.clientHeight / cv.clientWidth || .625));
