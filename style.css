@@ -371,6 +371,12 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
 .hi-more{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
 @media (max-width:700px){.hi-grid{grid-template-columns:1fr}.hi-card{padding:16px}}
 
+/* narrowest phones: the three bottom-row buttons fit on one line */
+@media (max-width:360px){
+  #sys{gap:0;padding-left:8px;padding-right:8px}
+  .app{gap:6px;letter-spacing:.06em;padding:6px 4px}
+  .app-ico{width:24px;height:24px;font-size:16px;border-radius:8px}
+}
 /* touch screens: Q/E keys mean nothing, shelf tabs in one swipeable row, 44 px tap targets */
 @media (pointer:coarse){
   #shelves .key{display:none}
