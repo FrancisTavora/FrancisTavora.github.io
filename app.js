@@ -278,8 +278,9 @@ function show(v) {
   document.body.classList.toggle("on-screen", view === "screen");
   setTimeout(kick);
   screen.hidden = view !== "screen"; $("#library").hidden = view === "screen";
-  if (view === "screen") { screen.scrollTop = 0; }
-  else L.scrollTop = $("#games").offsetTop; // coming back from a project lands on the games
+  // keyboard / screen reader focus follows the page change (it was left on a now-hidden button)
+  if (view === "screen") { screen.scrollTop = 0; $("#back").focus({ preventScroll: true }); }
+  else { L.scrollTop = $("#games").offsetTop; $("#aOpen").focus({ preventScroll: true }); } // coming back lands on the games
 }
 async function back() {
   if (busy || view !== "screen") return; busy = true; blip(300, .08);
@@ -485,8 +486,9 @@ addEventListener("keydown", e => {
   else if (k === "arrowdown") { e.preventDefault(); toSection("games"); }
   else if (k === "enter" || k === "a" || k === " ") {
     const f = document.activeElement;
-    // let Enter press a focused link or a non-shelf button (profile, mail, source...) like normal
-    if (k !== "a" && f && f !== document.body && f.matches("a, button") && !f.closest("#stage, #shelves, .cart")) return;
+    // Enter/Space on a focused link or button (arrows, shelf tabs, profile, source...) presses that button as normal;
+    // the shelf buttons drop focus after a mouse/touch press (pointerup below), so this only affects keyboard users
+    if (k !== "a" && f && f !== document.body && f.matches("a, button")) return;
     e.preventDefault();
     if (!atGames()) toSection("games"); else open(list[idx]);
   }
@@ -548,7 +550,7 @@ async function startGame() {
   if (boot.classList.contains("gone") || busy) return;
   busy = true; blip(523, .08); setTimeout(() => blip(784, .14), 90);
   sessionStorage.setItem("booted", "1");
-  await rift("#e8c46a", () => { boot.classList.add("gone"); booting = false; });
+  await rift("#e8c46a", () => { boot.classList.add("gone"); boot.inert = true; booting = false; });
   busy = false; route();
 }
 boot.onclick = startGame;
@@ -589,6 +591,6 @@ function fitRing() {
 // the stage height also changes when a longer tagline wraps, not only on resize
 new ResizeObserver(fitRing).observe($("#stage")); fitRing();
 setShelf("all"); layout();
-if (sessionStorage.getItem("booted") || location.hash) { boot.classList.add("gone"); booting = false; route(); }
+if (sessionStorage.getItem("booted") || location.hash) { boot.classList.add("gone"); boot.inert = true; booting = false; route(); }
 else runBoot();
 })();
