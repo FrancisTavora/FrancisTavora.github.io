@@ -24,9 +24,6 @@ button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text
   background-image:radial-gradient(color-mix(in srgb,var(--accent) 50%,#fff) .7px,transparent 1px);
   background-size:9px 9px;
   mask:radial-gradient(45% 40% at 50% 50%,#000,transparent 75%)}
-#scan{position:fixed;inset:0;pointer-events:none;z-index:50;mix-blend-mode:multiply;
-  background:repeating-linear-gradient(#0000 0 2px,#0000002e 2px 3px)}
-body.no-crt #scan{display:none}
 #rift{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;image-rendering:pixelated}
 
 /* ---------- boot ---------- */
@@ -226,7 +223,6 @@ body.on-screen #sys{display:none}
 .shot.portrait .crt-in{aspect-ratio:1}
 .crt-in canvas,.crt-in img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .crt-in canvas{image-rendering:pixelated}
-.crt-in canvas.static{display:none}
 .osd{position:absolute;top:14px;right:16px;z-index:3;font:14px var(--pix);letter-spacing:.1em;color:var(--pon);background:var(--pacc);padding:4px 8px;border-radius:3px;opacity:0;transition:opacity .3s}
 .osd.show{opacity:1}
 .knob{position:absolute;top:50%;translate:0 -50%;z-index:3;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
@@ -329,7 +325,7 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
   .hints{display:none}
   .arrow{width:46px;height:46px;font-size:20px}
   .arrow.left{left:8px} .arrow.right{right:8px}
-  .bar-name .dim,#crt{display:none}
+  .bar-name .dim{display:none}
   body{font-size:16px}
   #bar{font-size:12px}
   #shelves{gap:6px;padding:6px 16px}
@@ -354,8 +350,6 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
   .arrow:hover{scale:none}
 }
 
-/* no CRT scanlines */
-#scan{display:none!important}
 /* project page buttons: equal width, two per row */
 #screen .detail .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #screen .detail .actions .act{justify-content:flex-start}

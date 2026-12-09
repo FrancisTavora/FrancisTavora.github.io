@@ -27,10 +27,6 @@ $("#sound").onclick = e => {
   soundOn = !soundOn; e.currentTarget.textContent = soundOn ? "♪ on" : "♪ off";
   e.currentTarget.setAttribute("aria-pressed", soundOn); blip(880, .08);
 };
-if ($("#crt")) $("#crt").onclick = e => {
-  const on = document.body.classList.toggle("no-crt");
-  e.currentTarget.textContent = on ? "crt off" : "crt on"; e.currentTarget.setAttribute("aria-pressed", !on);
-};
 
 
 /* ---------------- pixel art labels ---------------- */
@@ -339,13 +335,12 @@ function renderProject(p) {
   const cv = body.querySelector(".crt-in canvas");
   cv.setAttribute("role", "img"); cv.setAttribute("aria-label", imgs.length ? `${p.title}: ${imgs[0][1]}` : p.title);
   if (imgs.length) pixelReveal(cv, imgs[0][0], p); else drawArt(cv, p, 96, 60, 3);
-  staticBurst(320);
   const go = n => {
     n = (n + imgs.length) % imgs.length;
     body.querySelectorAll(".thumb").forEach(t => t.classList.toggle("on", +t.dataset.n === n));
     const [src, cap] = imgs[n];
     body.querySelector(".capt").textContent = cap; cv.setAttribute("aria-label", `${p.title}: ${cap}`); blip(800, .03); blip(220, .05, "sawtooth", .02);
-    channel(n); staticBurst(220); pixelReveal(cv, src, p, true);
+    channel(n); pixelReveal(cv, src, p, true);
   };
   body.querySelectorAll(".thumb").forEach(b => b.onclick = () => go(+b.dataset.n));
   body.querySelectorAll(".knob").forEach(k => k.onclick = () => imgs.length > 1 && go(ch + (+k.dataset.d)));
@@ -360,7 +355,7 @@ let ch = 0;
 function tv(cls, n) {
   ch = 0;
   return `<div class="shot ${cls}">
-    <div class="crt-in"><canvas></canvas><canvas class="static" width="160" height="100"></canvas><span class="osd">01</span>
+    <div class="crt-in"><canvas></canvas><span class="osd">01</span>
       ${n > 1 ? `<button class="knob prev" data-d="-1" aria-label="Previous picture">‹</button><button class="knob next" data-d="1" aria-label="Next picture">›</button>` : ""}
     </div>
   </div>`;
@@ -369,22 +364,10 @@ function channel(n) {
   ch = n;
   const osd = body.querySelector(".osd"); if (osd) { osd.textContent = String(n + 1).padStart(2, "0"); osd.classList.remove("show"); void osd.offsetWidth; osd.classList.add("show"); }
 }
-// a short burst of TV static (cheap: 160x100 canvas, a few frames)
-function staticBurst(ms) {
-  return; // the TV static is gone with the TV
-  const c = body.querySelector(".static"); if (!c || reduce) return;
-  const x = c.getContext("2d"), d = x.createImageData(160, 100), t0 = performance.now();
-  c.style.opacity = 1;
-  (function f(t) {
-    const k = (t - t0) / ms; if (k >= 1) { c.style.opacity = 0; return; }
-    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
-    x.putImageData(d, 0, 0); c.style.opacity = 1 - k * k; requestAnimationFrame(f);
-  })(t0);
-}
-// image comes in slightly soft-blocky for a moment, then sharp
 // smaller copies of the project pictures (made once, see assets/sm and assets/thumbs):
 // 800 px for phones, 240 px for the gallery thumbs; the 1600 px original only where it is shown big
 const sized = (src, dir) => /^assets\/.+\.jpg$/.test(src) && !src.includes("francis") ? src.replace(/^assets\//, `assets/${dir}/`).replace(/\.jpg$/, ".webp") : src;
+// image comes in slightly soft-blocky for a moment, then sharp
 function pixelReveal(cv, src, p, keep) {
   if (!keep) drawArt(cv, p, 96, 60, 3);
   // wait one frame: on a page change this runs before the screen is shown, and the size pick below needs layout
@@ -449,7 +432,7 @@ async function openApp(kind, fromHash) {
       </div>`;
       screen.setAttribute("aria-label", "Profile");
       const pc = body.querySelector("canvas"); pc.setAttribute("role", "img"); pc.setAttribute("aria-label", `Photo of ${ME.name}`);
-      staticBurst(320); pixelReveal(pc, ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
+      pixelReveal(pc, ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
     } else {
       const fb = ME.facebook, gh = (ME.links.find(([k]) => k === "github") || [])[1];
       const card = (href, ico, title, text, cta, ext = true) => href ? `<a class="hi-card" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}>
