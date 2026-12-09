@@ -271,10 +271,21 @@ async function open(p, fromHash) {
 }
 // opening a page from the site adds a history entry, so the phone's back button / gesture returns to the
 // projects instead of leaving the site; the on-screen Back then steps back through that same entry
+let pendingHash = null; // set while a back/forward is waiting for an animation to finish
 function setHash(h, push) {
+  if (pendingHash !== null) return; // the user already navigated away; don't overwrite that URL
   if (push) history.pushState({ ft: 1 }, "", h); else history.replaceState(history.state, "", h);
 }
-function goBack() { if (view !== "screen" || busy) return; if (history.state && history.state.ft) history.back(); else back(); }
+let leaving = false; // history.back() is async: ignore a second Back/Esc until its hashchange arrives
+function goBack() {
+  if (view !== "screen" || busy || leaving) return;
+  if (history.state && history.state.ft) { leaving = true; history.back(); } else back();
+}
+// in-site links like "see past repairs" get the same history entry as the buttons
+document.addEventListener("click", e => {
+  const a = e.target.closest?.('a[href^="#/"]'); if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault(); if (busy) return; history.pushState({ ft: 1 }, "", a.getAttribute("href")); route();
+});
 function show(v) {
   const L = $("#library");
   view = v === "screen" ? "screen" : "library";
@@ -348,7 +359,7 @@ function renderProject(p) {
 async function swapTo(p) {
   if (busy) return; busy = true; blip(600, .05);
   await rift(p.color, () => { root.style.setProperty("--accent", p.color); renderProject(p); screen.scrollTop = 0; });
-  history.replaceState(null, "", `#/p/${p.id}`); busy = false;
+  setHash(`#/p/${p.id}`, false); busy = false; // keeps the entry's state, so Back still steps back
 }
 /* the CRT TV the screenshots play on */
 let ch = 0;
@@ -578,7 +589,13 @@ function route() {
 }
 function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-addEventListener("hashchange", () => { if (location.hash) route(); else if (view === "screen") back(); });
+// back/forward while a page change is still animating: wait for it, then follow the URL
+function onHash() {
+  if (busy) return setTimeout(onHash, 120);
+  const h = pendingHash; pendingHash = null; leaving = false;
+  if (h) route(); else if (view === "screen") back();
+}
+addEventListener("hashchange", () => { pendingHash = location.hash; onHash(); });
 function fitRing() {
   const st = $("#stage"), h = st.clientHeight, w = st.clientWidth;
   const sc = Math.max(.45, Math.min(1.3, (h - 30) / 360, w / (w < 600 ? 520 : 900)));
