@@ -301,7 +301,7 @@ function renderProject(p) {
     <div>
       ${tv("", imgs.length > 1 ? imgs.length : 1)}
       <div class="crt-cap"><span><i></i>${p.id}.cart</span><span class="capt">${imgs.length ? imgs[0][1] : "no capture yet"}</span></div>
-      ${imgs.length > 1 ? `<div class="thumbs">${imgs.map(([src, cap], n) => `<button class="thumb${n ? "" : " on"}" data-n="${n}" title="${cap}"><img src="${sized(src, "thumbs")}" alt="${cap}" loading="lazy" decoding="async" width="240" height="150"></button>`).join("")}</div>` : ""}
+      ${imgs.length > 1 ? `<div class="thumbs">${imgs.map(([src, cap], n) => `<button class="thumb${n ? "" : " on"}" data-n="${n}" title="${cap}"><img src="${sized(src, "thumbs")}" alt="${cap}" loading="lazy" decoding="async" width="240" height="150" onerror="this.onerror=null;this.src='${src}'"></button>`).join("")}</div>` : ""}
     </div>
     <div class="detail">
       <p class="meta" style="justify-content:flex-start"><span>${p.label || p.platform}</span><span>${p.year}</span>${p.badge ? `<span>${p.badge}</span>` : ""}</p>
@@ -381,6 +381,7 @@ function pixelReveal(cv, src, p, keep) {
   requestAnimationFrame(() => {
   const img = new Image();
   img.src = cv.clientWidth * Math.min(devicePixelRatio || 1, 2) <= 820 ? sized(src, "sm") : src;
+  img.onerror = () => { if (img.src.includes("/sm/")) { img.onerror = null; img.src = src; } };
   img.onload = () => {
     const steps = reduce ? [0] : [40, 90, 200, 0]; let s = 0;
     const sq = !!cv.closest(".portrait"), dpr = Math.min(devicePixelRatio || 1, 2);
