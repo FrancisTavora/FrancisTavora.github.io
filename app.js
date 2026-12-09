@@ -81,8 +81,11 @@ function setShelf(k) {
   list = k === "all" ? P.slice() : P.filter(p => p.platform === k);
   idx = Math.max(0, list.indexOf(cur));
   tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", t.dataset.k === k));
-  blip(440, .06); layout();
+  blip(440, .06); layout(); announce();
 }
+// screen readers hear the new selection only when the user changes it (not on load or on return from a page)
+let announceOn = false;
+function announce() { const p = list[idx]; if (announceOn && p) $("#iLive").textContent = `${p.title}, ${p.label || p.platform}, ${idx + 1} of ${list.length}`; }
 document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => shiftShelf(+b.dataset.shift));
 function shiftShelf(d) {
   const ks = [...tabs.children].map(t => t.dataset.k);
@@ -147,7 +150,6 @@ function layout() {
   $("#iCount").textContent = `${idx + 1} / ${list.length}`;
   $("#iTitle").textContent = p.title;
   $("#iTag").textContent = p.tagline;
-  $("#iLive").textContent = `${p.title}, ${p.label || p.platform}, ${idx + 1} of ${list.length}`;
   link($("#aSrc"), p.source); link($("#aLive"), p.live);
 }
 function link(a, href) {
@@ -156,7 +158,7 @@ function link(a, href) {
 }
 function select(i) {
   if (busy || !list.length) return;
-  idx = (i + list.length) % list.length; blip(520 + idx * 40, .04); layout();
+  idx = (i + list.length) % list.length; blip(520 + idx * 40, .04); layout(); announce();
 }
 // selected cart floats and follows the pointer (on the inner box, so carousel moves stay smooth)
 let t0 = performance.now(), lastBox = null, running = false, stageSeen = true;
@@ -605,7 +607,7 @@ function fitRing() {
 }
 // the stage height also changes when a longer tagline wraps, not only on resize
 new ResizeObserver(fitRing).observe($("#stage")); fitRing();
-setShelf("all"); layout();
+setShelf("all"); layout(); announceOn = true;
 if (sessionStorage.getItem("booted") || location.hash) { boot.classList.add("gone"); boot.inert = true; booting = false; route(); }
 else runBoot();
 })();
