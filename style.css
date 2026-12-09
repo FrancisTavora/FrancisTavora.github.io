@@ -345,6 +345,7 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
 @media (prefers-reduced-motion:reduce){
   .cart{transition-duration:.01s}
   .pulse{animation:none}
+  .cart.sel .box{transform:translateY(-6px) rotateX(3deg)}
 }
 
 /* no CRT scanlines */
@@ -374,5 +375,9 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
 .lite .arrow,.lite .knob{backdrop-filter:none}
 .lite .cart .f{transition:none}
 .lite #glow::after{display:none}
+/* phones: no per-pixel filter on every face of every cart (42 filtered layers); only the fronts dim,
+   and the selected cart sits lifted instead of floating in a rAF loop */
+.lite .cart .f:not(.front){filter:none}
+.lite .cart.sel .box{transform:translateY(-6px) rotateX(3deg)}
 
 body.hi-page #screen::before{display:none}

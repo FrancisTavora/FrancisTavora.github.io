@@ -168,8 +168,10 @@ const active = () => view === "library" && stageSeen && !document.hidden;
 function kick() { if (!running && active()) { running = true; requestAnimationFrame(loop); } }
 new IntersectionObserver(es => { stageSeen = es[0].isIntersecting; kick(); }, { threshold: .15 }).observe($("#stage"));
 document.addEventListener("visibilitychange", kick);
+// phones / reduced motion: no float loop at all; the selected cart just sits lifted (set in CSS)
+const FLOAT = !LITE && !reduce;
 function loop(t) {
-  if (!active()) { running = false; return; }
+  if (!FLOAT || !active()) { running = false; return; }
   tilt.x += (tiltT.x - tilt.x) * .08; tilt.y += (tiltT.y - tilt.y) * .08;
   const p = list[idx], el = p && carts.get(p), box = el && el.firstElementChild;
   if (lastBox && lastBox !== box) lastBox.style.transform = "";
@@ -491,7 +493,8 @@ const boot = $("#boot"), bc = $("#bootCanvas"), bx = bc.getContext("2d");
 let booting = true;
 async function runBoot() {
   try { await document.fonts.load('40px "Silkscreen"'); } catch {}
-  const DPR = Math.min(2, devicePixelRatio || 1);
+  // phones redraw the whole screen every frame here, so keep the canvas at 1x there
+  const DPR = LITE ? 1 : Math.min(2, devicePixelRatio || 1);
   bc.width = innerWidth * DPR; bc.height = innerHeight * DPR;
   const W = bc.width, H = bc.height;
   // rasterise the name into blocks
