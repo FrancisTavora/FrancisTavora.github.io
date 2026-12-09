@@ -348,6 +348,10 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
   .cart{transition-duration:.01s}
   .pulse{animation:none}
   .cart.sel .box{transform:translateY(-6px) rotateX(3deg)}
+  .cue span,body.clicked #stage,.manual[open] .m-pages{animation:none}
+  #ring,#slot,#pcard,.hi-card,.arrow,#start{transition:none}
+  #pcard:hover,.hi-card:hover,#start:hover{transform:none}
+  .arrow:hover{scale:none}
 }
 
 /* no CRT scanlines */

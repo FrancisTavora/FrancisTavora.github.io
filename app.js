@@ -532,7 +532,8 @@ async function runBoot() {
   (function f(now) {
     if (!booting) return;
     const t = now - start;
-    bx.fillStyle = "rgba(13,12,18,.35)"; bx.fillRect(0, 0, W, H);
+    bx.fillStyle = reduce ? "#0d0c12" : "rgba(13,12,18,.35)"; bx.fillRect(0, 0, W, H);
+    if (!reduce) {
     // warp streaks (a nod to the YSES site)
     bx.strokeStyle = "#9fb4d855"; bx.lineWidth = DPR;
     const warp = Math.max(0, 1 - t / 1800);
@@ -541,6 +542,7 @@ async function runBoot() {
       const x = W / 2 + Math.cos(s.a) * s.r, y = H / 2 + Math.sin(s.a) * s.r, l = 4 + warp * 40;
       bx.beginPath(); bx.moveTo(x, y); bx.lineTo(x - Math.cos(s.a) * l, y - Math.sin(s.a) * l); bx.stroke();
     });
+    }
     const sweep = t > 1500 ? ((t - 1500) % 3200) / 3200 * W * 1.6 - W * .3 : -1e9;
     blocks.forEach(b => {
       const k = reduce ? 1 : Math.min(1, Math.max(0, (t - b.d) / 1100)), e = 1 - Math.pow(1 - k, 4);
@@ -549,6 +551,7 @@ async function runBoot() {
       bx.fillStyle = k < 1 ? "#e8c46a" : near > 0 ? `rgb(${239 + 16 * near | 0},${230 + 22 * near | 0},${210 + 30 * near | 0})` : "#efe6d2";
       bx.fillRect(x, y, S - DPR, S - DPR);
     });
+    if (reduce) return; // reduced motion: one still frame (name in place, no warp streaks or shimmer)
     requestAnimationFrame(f);
   })(start);
 }
