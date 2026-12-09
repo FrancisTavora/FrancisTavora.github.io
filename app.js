@@ -270,9 +270,15 @@ async function open(p, fromHash) {
   }
   root.style.setProperty("--accent", p.color);
   await rift(p.color, () => { renderProject(p); show("screen"); document.body.classList.remove("inserting", "clicked"); });
-  history.replaceState(null, "", `#/p/${p.id}`);
+  setHash(`#/p/${p.id}`, !fromHash);
   busy = false;
 }
+// opening a page from the site adds a history entry, so the phone's back button / gesture returns to the
+// projects instead of leaving the site; the on-screen Back then steps back through that same entry
+function setHash(h, push) {
+  if (push) history.pushState({ ft: 1 }, "", h); else history.replaceState(history.state, "", h);
+}
+function goBack() { if (view !== "screen" || busy) return; if (history.state && history.state.ft) history.back(); else back(); }
 function show(v) {
   const L = $("#library");
   view = v === "screen" ? "screen" : "library";
@@ -290,7 +296,7 @@ async function back() {
   history.replaceState(null, "", location.pathname);
   busy = false;
 }
-$("#back").onclick = back;
+$("#back").onclick = goBack;
 
 function renderProject(p) {
   const i = P.indexOf(p);
@@ -414,7 +420,7 @@ function pixelReveal(cv, src, p, keep) {
 }
 
 /* ---------------- profile + mail ---------------- */
-async function openApp(kind) {
+async function openApp(kind, fromHash) {
   if (busy) return; busy = true; blip(700, .06);
   if (view === "library" && !reduce) { document.body.classList.add("leaving"); await wait(140); }
   await rift("#efe6d2", () => {
@@ -465,11 +471,11 @@ async function openApp(kind) {
         </div>
       </div>`;
       screen.setAttribute("aria-label", "Contact");
-      body.querySelector("#hiBack").onclick = back;
+      body.querySelector("#hiBack").onclick = goBack;
     }
     show("screen");
   });
-  history.replaceState(null, "", `#/${kind}`);
+  setHash(`#/${kind}`, !fromHash);
   busy = false;
 }
 document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openApp(b.dataset.open));
@@ -481,7 +487,7 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (!$("#boot").classList.contains("gone")) { if (k === "enter" || k === " " || k === "a") { e.preventDefault(); startGame(); } return; }
   if (view === "screen") {
-    if (k === "escape" || k === "b" || k === "backspace") { e.preventDefault(); back(); }
+    if (k === "escape" || k === "b" || k === "backspace") { e.preventDefault(); goBack(); }
     else if (k === "arrowright" || k === "arrowleft") { const kn = $(`.knob[data-d="${k === "arrowright" ? 1 : -1}"]`); if (kn && !kn.disabled) { e.preventDefault(); kn.click(); } }
     return;
   }
@@ -585,7 +591,7 @@ function route() {
   const h = location.hash;
   const m = h.match(/^#\/p\/(.+)$/);
   if (m) { const p = P.find(q => q.id === m[1]); if (p) return open(p, true); }
-  if (h === "#/profile" || h === "#/mail") return openApp(h.slice(2));
+  if (h === "#/profile" || h === "#/mail") return openApp(h.slice(2), true);
 }
 function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 
