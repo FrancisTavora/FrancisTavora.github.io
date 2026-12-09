@@ -382,7 +382,7 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
   .act{min-height:44px}
 }
 /* short phone screens: smaller project title so the buttons stay clear of the bottom row */
-@media (max-height:700px){
+@media (max-height:700px) and (max-width:820px){
   #iTitle{font-size:40px}
   #games{padding-top:56px}
 }
@@ -395,5 +395,8 @@ a.org[href]:hover{border-color:var(--accent);background:#ffffff0f}
    and the selected cart sits lifted instead of floating in a rAF loop */
 .lite .cart .f:not(.front){filter:none}
 .lite .cart.sel .box{transform:translateY(-6px) rotateX(3deg)}
+/* while a cart is plugged in: the others fade fully and the chosen one drops in straight */
+.lite body.inserting .cart:not(.sel) .f{filter:brightness(var(--dim,1))}
+body.inserting .cart.sel .box{transform:none}
 
 body.hi-page #screen::before{display:none}
