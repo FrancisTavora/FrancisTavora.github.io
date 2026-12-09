@@ -204,6 +204,7 @@ body.on-screen #sys{display:none}
 .hints{margin-left:auto;display:flex;gap:20px;font:12px var(--pix);letter-spacing:.12em;color:#ffffff8c;text-transform:uppercase}
 
 /* ---------- game screen: yellow/black "late-night TV" look ---------- */
+#screen:focus{outline:none}
 #screen{position:fixed;inset:0;z-index:10;overflow:auto;padding:70px clamp(18px,4vw,56px) 60px;color:var(--ptext);background:
   repeating-linear-gradient(115deg,#ffffff05 0 2px,transparent 2px 14px),
   radial-gradient(60% 55% at 25% 35%,color-mix(in srgb,var(--pacc) 14%,transparent),transparent 70%),var(--pbg)}

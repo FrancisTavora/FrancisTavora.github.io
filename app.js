@@ -295,8 +295,9 @@ function show(v) {
   setTimeout(kick);
   screen.hidden = view !== "screen"; $("#library").hidden = view === "screen";
   // keyboard / screen reader focus follows the page change (it was left on a now-hidden button)
-  if (view === "screen") { screen.scrollTop = 0; $("#back").focus({ preventScroll: true }); }
-  else { L.scrollTop = $("#games").offsetTop; $("#aOpen").focus({ preventScroll: true }); } // coming back lands on the games
+  // keyboard users land on Back / Open; after a tap or a link the page itself takes focus (no ring on Back)
+  if (view === "screen") { screen.scrollTop = 0; (byKey ? $("#back") : screen).focus({ preventScroll: true }); }
+  else { L.scrollTop = $("#games").offsetTop; if (byKey) $("#aOpen").focus({ preventScroll: true }); else document.activeElement?.blur(); } // coming back lands on the games
 }
 async function back() {
   if (busy || view !== "screen") return; busy = true; blip(300, .08);
@@ -480,6 +481,9 @@ async function openApp(kind, fromHash) {
 document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openApp(b.dataset.open));
 
 /* ---------------- keyboard ---------------- */
+let byKey = false; // was the last input a key press (vs. a tap / click)?
+addEventListener("keydown", () => byKey = true, true);
+addEventListener("pointerdown", () => byKey = false, true);
 document.addEventListener("pointerup", e => { const b = e.target.closest?.("#stage button, #shelves button, #toGames, #cue"); if (b) b.blur(); });
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
