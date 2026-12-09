@@ -74,7 +74,7 @@ SHELVES.forEach(([k, name]) => {
   const n = k === "all" ? P.length : P.filter(p => p.platform === k).length;
   if (!n) return;
   const b = document.createElement("button");
-  b.className = "tab"; b.role = "tab"; b.dataset.k = k; b.textContent = `${name} ${n}`;
+  b.className = "tab"; b.dataset.k = k; b.textContent = `${name} ${n}`;
   b.onclick = () => setShelf(k);
   tabs.append(b);
 });
@@ -84,7 +84,7 @@ function setShelf(k) {
   const cur = list[idx];
   list = k === "all" ? P.slice() : P.filter(p => p.platform === k);
   idx = Math.max(0, list.indexOf(cur));
-  tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === k));
+  tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", t.dataset.k === k));
   blip(440, .06); layout();
 }
 document.querySelectorAll("[data-shift]").forEach(b => b.onclick = () => shiftShelf(+b.dataset.shift));
@@ -151,6 +151,7 @@ function layout() {
   $("#iCount").textContent = `${idx + 1} / ${list.length}`;
   $("#iTitle").textContent = p.title;
   $("#iTag").textContent = p.tagline;
+  $("#iLive").textContent = `${p.title}, ${p.label || p.platform}, ${idx + 1} of ${list.length}`;
   link($("#aSrc"), p.source); link($("#aLive"), p.live);
 }
 function link(a, href) {
@@ -294,7 +295,7 @@ $("#back").onclick = back;
 function renderProject(p) {
   const i = P.indexOf(p);
   theme(p.theme); document.body.classList.remove("hi-page");
-  if (!list.includes(p)) { shelf = "all"; list = P.slice(); tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.k === "all")); }
+  if (!list.includes(p)) { shelf = "all"; list = P.slice(); tabs.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", t.dataset.k === "all")); }
   idx = list.indexOf(p);
   const imgs = p.images || [];
   const btn = (href, k, label) => href ? `<a class="act" href="${href}" target="_blank" rel="noopener"><b>${k}</b> ${label}</a>` : "";
@@ -328,14 +329,16 @@ function renderProject(p) {
   body.querySelectorAll("[data-go]").forEach(b => b.onclick = () => swapTo(P[+b.dataset.go]));
   const man = body.querySelector(".manual");
   man.addEventListener("toggle", () => { blip(man.open ? 880 : 440, .05); man.querySelector(".m-x").textContent = man.open ? "close ▴" : "open ▾"; if (man.open) setTimeout(() => man.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
+  screen.setAttribute("aria-label", p.title);
   const cv = body.querySelector(".crt-in canvas");
+  cv.setAttribute("role", "img"); cv.setAttribute("aria-label", imgs.length ? `${p.title}: ${imgs[0][1]}` : p.title);
   if (imgs.length) pixelReveal(cv, imgs[0][0], p); else drawArt(cv, p, 96, 60, 3);
   staticBurst(320);
   const go = n => {
     n = (n + imgs.length) % imgs.length;
     body.querySelectorAll(".thumb").forEach(t => t.classList.toggle("on", +t.dataset.n === n));
     const [src, cap] = imgs[n];
-    body.querySelector(".capt").textContent = cap; blip(800, .03); blip(220, .05, "sawtooth", .02);
+    body.querySelector(".capt").textContent = cap; cv.setAttribute("aria-label", `${p.title}: ${cap}`); blip(800, .03); blip(220, .05, "sawtooth", .02);
     channel(n); staticBurst(220); pixelReveal(cv, src, p, true);
   };
   body.querySelectorAll(".thumb").forEach(b => b.onclick = () => go(+b.dataset.n));
@@ -438,7 +441,9 @@ async function openApp(kind) {
         <h3><span>stats</span></h3><ul>${ME.facts.map(([k, v]) => `<li><span class="dim">${k} /</span> ${v}</li>`).join("")}</ul>
         <div class="actions">${links}</div>
       </div>`;
-      staticBurst(320); pixelReveal(body.querySelector("canvas"), ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
+      screen.setAttribute("aria-label", "Profile");
+      const pc = body.querySelector("canvas"); pc.setAttribute("role", "img"); pc.setAttribute("aria-label", `Photo of ${ME.name}`);
+      staticBurst(320); pixelReveal(pc, ME.photo, { id: "me", body: "#1d1a26", color: "#e8c46a", icon: ME.icon });
     } else {
       const fb = ME.facebook, gh = (ME.links.find(([k]) => k === "github") || [])[1];
       const card = (href, ico, title, text, cta, ext = true) => href ? `<a class="hi-card" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}>
@@ -459,6 +464,7 @@ async function openApp(kind) {
           <button class="act" id="hiBack"><b>◂</b> back to projects</button>
         </div>
       </div>`;
+      screen.setAttribute("aria-label", "Contact");
       body.querySelector("#hiBack").onclick = back;
     }
     show("screen");
