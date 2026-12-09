@@ -301,7 +301,7 @@ function renderProject(p) {
     <div>
       ${tv("", imgs.length > 1 ? imgs.length : 1)}
       <div class="crt-cap"><span><i></i>${p.id}.cart</span><span class="capt">${imgs.length ? imgs[0][1] : "no capture yet"}</span></div>
-      ${imgs.length > 1 ? `<div class="thumbs">${imgs.map(([src, cap], n) => `<button class="thumb${n ? "" : " on"}" data-n="${n}" title="${cap}"><img src="${src}" alt="${cap}" loading="lazy"></button>`).join("")}</div>` : ""}
+      ${imgs.length > 1 ? `<div class="thumbs">${imgs.map(([src, cap], n) => `<button class="thumb${n ? "" : " on"}" data-n="${n}" title="${cap}"><img src="${sized(src, "thumbs")}" alt="${cap}" loading="lazy" decoding="async" width="240" height="150"></button>`).join("")}</div>` : ""}
     </div>
     <div class="detail">
       <p class="meta" style="justify-content:flex-start"><span>${p.label || p.platform}</span><span>${p.year}</span>${p.badge ? `<span>${p.badge}</span>` : ""}</p>
@@ -372,9 +372,15 @@ function staticBurst(ms) {
   })(t0);
 }
 // image comes in slightly soft-blocky for a moment, then sharp
+// smaller copies of the project pictures (made once, see assets/sm and assets/thumbs):
+// 800 px for phones, 240 px for the gallery thumbs; the 1600 px original only where it is shown big
+const sized = (src, dir) => /^assets\/.+\.jpg$/.test(src) && !src.includes("francis") ? src.replace(/^assets\//, `assets/${dir}/`).replace(/\.jpg$/, ".webp") : src;
 function pixelReveal(cv, src, p, keep) {
   if (!keep) drawArt(cv, p, 96, 60, 3);
-  const img = new Image(); img.src = src;
+  // wait one frame: on a page change this runs before the screen is shown, and the size pick below needs layout
+  requestAnimationFrame(() => {
+  const img = new Image();
+  img.src = cv.clientWidth * Math.min(devicePixelRatio || 1, 2) <= 820 ? sized(src, "sm") : src;
   img.onload = () => {
     const steps = reduce ? [0] : [40, 90, 200, 0]; let s = 0;
     const sq = !!cv.closest(".portrait"), dpr = Math.min(devicePixelRatio || 1, 2);
@@ -399,6 +405,7 @@ function pixelReveal(cv, src, p, keep) {
       if (s < steps.length) setTimeout(step, 55);
     })();
   };
+  });
 }
 
 /* ---------------- profile + mail ---------------- */
